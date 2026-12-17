@@ -14,6 +14,8 @@ const schema = z.object({
   LIBRARIAN_EMAIL: z.string().default('librarian@library.local'),
   LIBRARIAN_PASSWORD: z.string().default('librarian123'),
   BOOKS_CSV_PATH: z.string().default('../books_sample.csv'),
+  EMAIL_RETRY_DELAY_MS: z.coerce.number().default(5000),
+  QUEUE_PREFIX: z.string().default('library'),
   RUN_WORKERS: z
     .enum(['true', 'false'])
     .default('true')
