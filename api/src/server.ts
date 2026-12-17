@@ -2,9 +2,11 @@ import mongoose from 'mongoose';
 import { config } from './config';
 import { createApp } from './app';
 import { logger } from './shared/logger';
+import { initModels } from './shared/db';
 
 async function main() {
   await mongoose.connect(config.MONGO_URL);
+  await initModels();
   const app = createApp();
   const server = app.listen(config.PORT, () => logger.info(`API listening on :${config.PORT}`));
 

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { initModels } from '../src/shared/db';
 
 process.env.NODE_ENV = 'test';
 process.env.RUN_WORKERS = 'false';
@@ -8,6 +9,7 @@ const dbName = `library_test_${process.pid}_${Date.now()}`;
 
 beforeAll(async () => {
   await mongoose.connect(`${baseUrl}/${dbName}?replicaSet=rs0&directConnection=true`);
+  await initModels();
 });
 
 afterAll(async () => {
