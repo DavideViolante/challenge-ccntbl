@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import { logger } from './shared/logger';
 import { errorHandler, notFoundHandler } from './shared/errors';
 import { authRouter } from './modules/auth/http/auth.routes';
+import { catalogueRouter } from './modules/catalogue/http/catalogue.routes';
 
 export function createApp() {
   const app = express();
@@ -29,6 +30,7 @@ export function createApp() {
   });
 
   app.use(authRouter);
+  app.use(catalogueRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
