@@ -13,6 +13,7 @@ const schema = z.object({
   SESSION_TTL_DAYS: z.coerce.number().default(7),
   LIBRARIAN_EMAIL: z.string().default('librarian@library.local'),
   LIBRARIAN_PASSWORD: z.string().default('librarian123'),
+  BOOKS_CSV_PATH: z.string().default('../books_sample.csv'),
   RUN_WORKERS: z
     .enum(['true', 'false'])
     .default('true')

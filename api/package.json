@@ -10,7 +10,8 @@
     "start": "node dist/server.js",
     "seed": "node dist/seed/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "bench:search": "tsx scripts/search-bench.ts"
   },
   "type": "commonjs",
   "dependencies": {

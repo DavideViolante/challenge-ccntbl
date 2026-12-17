@@ -33,12 +33,17 @@ services:
       context: .
       dockerfile: api/Dockerfile
     command: ["node", "dist/seed/index.js"]
+    # The repo root is mounted read-only so the seed can read books_sample.csv
+    # (the CSV is git-ignored, so it is read at runtime instead of baked into the image).
+    volumes:
+      - ./:/repo:ro
     environment: &api-env
       MONGO_URL: mongodb://mongo:27017/library?replicaSet=rs0
       REDIS_URL: redis://redis:6379
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       WEB_URL: http://localhost:5173
+      BOOKS_CSV_PATH: /repo/books_sample.csv
     depends_on:
       mongo:
         condition: service_healthy

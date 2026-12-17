@@ -12,6 +12,5 @@ ENV NODE_ENV=production
 COPY api/package*.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
-COPY books_sample.csv ./books_sample.csv
 EXPOSE 3000
 CMD ["node", "dist/server.js"]
