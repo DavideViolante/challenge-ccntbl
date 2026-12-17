@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import { logger } from './shared/logger';
 import { errorHandler, notFoundHandler } from './shared/errors';
+import { authRouter } from './modules/auth/http/auth.routes';
 
 export function createApp() {
   const app = express();
@@ -26,6 +27,8 @@ export function createApp() {
     const dbUp = mongoose.connection.readyState === 1;
     res.status(dbUp ? 200 : 503).json({ status: dbUp ? 'ok' : 'degraded', db: dbUp });
   });
+
+  app.use(authRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
