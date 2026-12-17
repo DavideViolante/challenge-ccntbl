@@ -74,7 +74,7 @@ Domain folders are used only where there are real rules (late fees, eligibility,
 - Computed on read: Brussels calendar days (luxon, `Europe/Brussels`), a started day counts fully. Due time stored in UTC.
 - `fee = min(days * 20, price)`; at `fee >= price` the loan becomes `bought`, `totalCopies--`, no more fees.
 - Daily sweep posts the fee delta to the ledger, key `late_fee:{loanId}:{date}`; return also settles.
-- No price in the CSV: default price assumed, editable `price` field.
+- No price in the CSV: every book gets a default `priceCents` of 2000 (EUR 20) at seed time; librarians can edit it per book (optional on create/edit).
 
 ### Notifications
 - `notifications` collection with unique key `(type, entityId)`; status `pending | sent | failed`.
@@ -137,7 +137,9 @@ Front-end (Vitest + Testing Library):
 
 ## 6. Assumptions to document (initial list)
 
-- Default retail price per book; editable by librarians.
+Keep this list growing during implementation: every assumption or choice made along the way goes into the README.
+
+- Default retail price of EUR 20 per book (the CSV has no price, and the price is only used by the buy-out rule); editable by librarians.
 - Reducing `totalCopies` below held + loaned is rejected.
 - Waitlist: ineligible members are skipped but keep their position.
 - Waitlist promotion charges the EUR 3 at promotion time.
