@@ -7,6 +7,7 @@ import { logger } from './shared/logger';
 import { errorHandler, notFoundHandler } from './shared/errors';
 import { authRouter } from './modules/auth/http/auth.routes';
 import { catalogueRouter } from './modules/catalogue/http/catalogue.routes';
+import { inventoryRouter } from './modules/inventory/http/inventory.routes';
 import { walletRouter } from './modules/wallet/http/wallet.routes';
 
 export function createApp() {
@@ -33,6 +34,7 @@ export function createApp() {
   app.use(authRouter);
   app.use(catalogueRouter);
   app.use(walletRouter);
+  app.use(inventoryRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

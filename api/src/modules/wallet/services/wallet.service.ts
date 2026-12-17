@@ -3,6 +3,7 @@ import { AppError, badRequest, conflict } from '../../../shared/errors';
 import { User } from '../../auth/repositories/user.model';
 import { LedgerEntry, type LedgerEntryDoc } from '../repositories/ledger.model';
 import type { LedgerType } from '../domain/money';
+import { MAX_ACTIVE_PER_MEMBER } from '../../inventory/domain/rules';
 
 export interface NewEntry {
   memberId: string | Types.ObjectId;
@@ -13,6 +14,8 @@ export interface NewEntry {
   idempotencyKey: string;
   /** Late fees may push the balance below zero; holds and refunds-with-debit may not. */
   allowNegative?: boolean;
+  /** Also takes one of the member's 3 hold/loan slots in the same atomic update. */
+  claimSlot?: boolean;
 }
 
 export interface LedgerEntryDto {
@@ -54,9 +57,14 @@ export async function postEntry(entry: NewEntry, session: ClientSession): Promis
   if (entry.amountCents < 0 && !entry.allowNegative) {
     filter.balanceCents = { $gte: -entry.amountCents };
   }
+  const inc: Record<string, number> = { balanceCents: entry.amountCents };
+  if (entry.claimSlot) {
+    filter.activeCount = { $lt: MAX_ACTIVE_PER_MEMBER };
+    inc.activeCount = 1;
+  }
   const user = await User.findOneAndUpdate(
     filter,
-    { $inc: { balanceCents: entry.amountCents } },
+    { $inc: inc },
     { new: true, session, projection: { balanceCents: 1 } },
   );
   if (!user) throw new InsufficientFundsError();
