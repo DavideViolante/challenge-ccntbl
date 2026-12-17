@@ -1,0 +1,46 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { useBookSearch, type SearchFilters } from '../api/hooks';
+import { Badge, Button, Card, ErrorMessage, Field } from '../components/ui';
+import { useDebouncedValue } from '../lib/useDebouncedValue';
+
+export function SearchPage() {
+  const [filters, setFilters] = useState<SearchFilters>({ title: '', author: '', yearFrom: '', yearTo: '' });
+  const debounced = useDebouncedValue(filters, 300);
+  const search = useBookSearch(debounced);
+  const set = (key: keyof SearchFilters) => (e: React.ChangeEvent<HTMLInputElement>) => setFilters((f) => ({ ...f, [key]: e.target.value }));
+  const books = search.data?.pages.flatMap((p) => p.items) ?? [];
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <form role="search" className="grid gap-3 sm:grid-cols-4" onSubmit={(e) => e.preventDefault()}>
+          <Field label="Title" value={filters.title} onChange={set('title')} placeholder="e.g. pride prej" />
+          <Field label="Author" value={filters.author} onChange={set('author')} placeholder="e.g. austen" />
+          <Field label="Year from" inputMode="numeric" value={filters.yearFrom} onChange={set('yearFrom')} />
+          <Field label="Year to" inputMode="numeric" value={filters.yearTo} onChange={set('yearTo')} />
+        </form>
+      </Card>
+      <ErrorMessage error={search.error} />
+      <ul className="space-y-2" aria-busy={search.isFetching}>
+        {books.map((b) => (
+          <li key={b.id}>
+            <Card className="flex items-center justify-between gap-3">
+              <div>
+                <Link to={`/books/${b.id}`} className="font-medium underline">{b.title}</Link>
+                <p className="text-sm text-stone-600">{b.author} · {b.year}</p>
+              </div>
+              <Badge tone={b.availableCopies > 0 ? 'good' : 'warn'}>
+                {b.availableCopies > 0 ? `${b.availableCopies} available` : 'All copies out'}
+              </Badge>
+            </Card>
+          </li>
+        ))}
+      </ul>
+      {search.isSuccess && books.length === 0 && <p className="text-stone-500">No books found.</p>}
+      {search.hasNextPage && (
+        <Button variant="secondary" disabled={search.isFetchingNextPage} onClick={() => search.fetchNextPage()}>Load more</Button>
+      )}
+    </div>
+  );
+}
