@@ -3,6 +3,8 @@ services:
     image: mongo:7
     # --quiet hides connection logs (the healthcheck connects every 60s). Show them with: MONGO_LOG_FLAGS= docker compose up -d mongo
     command: mongod --replSet rs0 --bind_ip_all ${MONGO_LOG_FLAGS---quiet}
+    ulimits:
+      nofile: { soft: 64000, hard: 64000 } # the host default (1024) made mongod crash with "Too many open files"
     ports:
       - "27017:27017"
     volumes:
