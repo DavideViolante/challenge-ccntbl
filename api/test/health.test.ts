@@ -22,6 +22,15 @@ describe('health', () => {
     expect(res.body.error.code).toBe('route_not_found');
   });
 
+  it('rejects state-changing requests from another origin', async () => {
+    const app = createApp();
+    const evil = await request(app).post('/auth/logout').set('Origin', 'https://evil.example');
+    expect(evil.status).toBe(403);
+    expect(evil.body.error.code).toBe('bad_origin');
+    await request(app).post('/auth/logout').set('Origin', 'http://127.0.0.1:5173').set('Host', '127.0.0.1:5173').expect(204);
+    await request(app).get('/health').set('Origin', 'https://evil.example').expect(200);
+  });
+
   it('rejects oversized bodies', async () => {
     const res = await request(createApp()).post('/auth/login').send({ email: 'a@b.co', password: 'x'.repeat(20_000) });
     expect(res.status).toBe(413);

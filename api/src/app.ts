@@ -4,6 +4,7 @@ import cookieParser from 'cookie-parser';
 import pinoHttp from 'pino-http';
 import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
+import { originCheck } from './shared/originCheck';
 import { rateLimit } from './shared/rateLimit';
 import { config } from './config';
 import { logger } from './shared/logger';
@@ -30,6 +31,7 @@ export function createApp() {
   );
   app.use(express.json({ limit: '10kb' }));
   app.use(cookieParser());
+  app.use(originCheck);
 
   app.get('/health', (_req, res) => {
     const dbUp = mongoose.connection.readyState === 1;
