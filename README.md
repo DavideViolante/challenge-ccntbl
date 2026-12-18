@@ -70,6 +70,7 @@ Errors are `{ "error": { "code", "message", "details?" } }`. Lists use keyset pa
 | `POST /auth/signup`, `/auth/login`, `/auth/logout`, `GET /auth/me`, `DELETE /auth/me` | all | account deletion needs the password |
 | `POST /auth/password-reset/request`, `/auth/password-reset/confirm` | public | link goes to Mailpit |
 | `GET /books?title=&author=&yearFrom=&yearTo=` | any user | prefix search, `availableCopies` included |
+| `GET /books/years` | any user | oldest and newest year for the search filters; `Cache-Control: private, max-age=86400` |
 | `GET /books/:id` | any user | |
 | `POST /books`, `PATCH /books/:id`, `DELETE /books/:id` | librarian | copies, price, ISBN... |
 | `POST /books/:id/holds` | member | 201; 409 `no_copies_available` / `limit_reached` / `already_reserved`; 402 `insufficient_funds` |

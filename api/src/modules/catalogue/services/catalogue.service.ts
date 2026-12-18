@@ -165,3 +165,12 @@ export async function deleteBook(id: string): Promise<void> {
   }
   throw notFound('book_not_found', 'Book not found');
 }
+
+/** Oldest and newest publication year, used by the search filters. Two index seeks, whatever the catalogue size. */
+export async function getYearRange(): Promise<{ min: number | null; max: number | null }> {
+  const [oldest, newest] = await Promise.all([
+    Book.findOne().sort({ year: 1 }).select('year').lean(),
+    Book.findOne().sort({ year: -1 }).select('year').lean(),
+  ]);
+  return { min: oldest?.year ?? null, max: newest?.year ?? null };
+}

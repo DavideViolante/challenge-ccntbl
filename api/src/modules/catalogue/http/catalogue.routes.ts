@@ -11,6 +11,12 @@ catalogueRouter.get('/books', async (req, res) => {
   res.json(await catalogue.searchBooks(searchQuerySchema.parse(req.query)));
 });
 
+// Changes rarely, so browsers may reuse it for a day (private: the route requires a session).
+catalogueRouter.get('/books/years', async (_req, res) => {
+  res.set('Cache-Control', 'private, max-age=86400');
+  res.json(await catalogue.getYearRange());
+});
+
 catalogueRouter.get('/books/:id', async (req, res) => {
   res.json({ book: await catalogue.getBook(String(req.params.id)) });
 });

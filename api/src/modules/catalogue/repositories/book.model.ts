@@ -23,6 +23,7 @@ const bookSchema = new Schema(
 );
 
 bookSchema.index({ isbn: 1 }, { unique: true });
+bookSchema.index({ year: 1 }); // year range for the search filters: min and max are one index seek each
 bookSchema.index({ titleTokens: 1, year: 1 });
 bookSchema.index({ authorTokens: 1, year: 1 });
 

@@ -99,6 +99,14 @@ describe('catalogue API', () => {
     expect(items[0]).toMatchObject({ totalCopies: 4, availableCopies: 4, priceCents: 2000 });
   });
 
+  it('exposes the year range with a long cache header', async () => {
+    await librarian.post('/books').send({ isbn: 'y1', title: 'Ancient', author: 'Anon', year: 1450 }).expect(201);
+    const res = await librarian.get('/books/years').expect(200);
+    expect(res.body.min).toBe(1450);
+    expect(res.body.max).toBeGreaterThanOrEqual(res.body.min);
+    expect(res.headers['cache-control']).toBe('private, max-age=86400');
+  });
+
   it('restricts management to librarians', async () => {
     const body = { isbn: '99', title: 'X', author: 'Y', year: 2000 };
     await member.agent.post('/books').send(body).expect(403);
