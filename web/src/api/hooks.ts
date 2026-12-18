@@ -6,12 +6,7 @@ export const useMe = () =>
   useQuery({
     queryKey: ['me'],
     queryFn: async ({ signal }) => {
-      try {
-        return (await api<{ user: User }>('/auth/me', { signal })).user;
-      } catch (err) {
-        if ((err as { status?: number }).status === 401) return null;
-        throw err;
-      }
+      return (await api<{ user: User | null }>('/auth/me', { signal })).user;
     },
     staleTime: 60_000,
     retry: false,

@@ -42,10 +42,11 @@ authRouter.post('/auth/logout', async (req, res) => {
   res.status(204).end();
 });
 
-authRouter.get('/auth/me', authenticate, async (req, res) => {
-  const user = await auth.getProfile(req.auth!.id);
-  if (!user) throw unauthorized('not_authenticated', 'Login required');
-  res.json({ user });
+// Anonymous visitors get { user: null } instead of a 401, so the SPA's first load is not an error.
+authRouter.get('/auth/me', async (req, res) => {
+  const token = req.cookies?.[SESSION_COOKIE];
+  const session = typeof token === 'string' ? await auth.resolveSession(token) : null;
+  res.json({ user: session ? await auth.getProfile(session.id) : null });
 });
 
 authRouter.post('/auth/password-reset/request', async (req, res) => {

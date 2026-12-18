@@ -33,7 +33,7 @@ describe('signup and sessions', () => {
 
     await request(app).post('/auth/logout').set('Cookie', cookie).expect(204);
     // The old cookie is useless after logout: the session is gone from the database.
-    await request(app).get('/auth/me').set('Cookie', cookie).expect(401);
+    expect((await request(app).get('/auth/me').set('Cookie', cookie).expect(200)).body.user).toBeNull();
     expect(await Session.countDocuments({ userId: me.body.user.id })).toBe(0);
   });
 
@@ -93,7 +93,7 @@ describe('password reset', () => {
     // single use
     await request(app).post('/auth/password-reset/confirm').send({ token, password: 'another-pass-1' }).expect(400);
     // existing sessions are revoked
-    expect((await agent.get('/auth/me')).status).toBe(401);
+    expect((await agent.get('/auth/me')).body.user).toBeNull();
     await request(app).post('/auth/login').send({ email, password }).expect(401);
     await request(app).post('/auth/login').send({ email, password: 'brand-new-pass' }).expect(200);
   });

@@ -4,7 +4,7 @@ import { apiError, librarian, member, mockApi, page, renderApp } from './utils';
 
 describe('auth guard', () => {
   it('redirects anonymous users to the login page', async () => {
-    mockApi({ 'GET /auth/me': () => { throw apiError(401, 'not_authenticated', 'Login required'); } });
+    mockApi({ 'GET /auth/me': () => ({ user: null }) });
     renderApp('/wallet');
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
   });
@@ -39,7 +39,7 @@ describe('auth guard', () => {
 });
 
 describe('login form', () => {
-  const anonymous = { 'GET /auth/me': () => { throw apiError(401, 'not_authenticated', 'Login required'); } };
+  const anonymous = { 'GET /auth/me': () => ({ user: null }) };
 
   it('shows client-side validation errors without calling the API', async () => {
     const api = mockApi(anonymous);
@@ -75,7 +75,7 @@ describe('login form', () => {
 });
 
 describe('signup and reset forms', () => {
-  const anonymous = { 'GET /auth/me': () => { throw apiError(401, 'not_authenticated', 'Login required'); } };
+  const anonymous = { 'GET /auth/me': () => ({ user: null }) };
 
   it('sign-up validates the password length and shows a taken-email error from the server', async () => {
     mockApi({ ...anonymous, 'POST /auth/signup': () => { throw apiError(409, 'email_taken', 'Email already registered'); } });
