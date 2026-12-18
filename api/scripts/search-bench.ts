@@ -18,6 +18,7 @@ async function main() {
   await Book.init();
 
   console.log(`inserting ${N} books...`);
+  const tIns = Date.now();
   const batch = 10_000;
   for (let i = 0; i < N; i += batch) {
     const docs = Array.from({ length: Math.min(batch, N - i) }, (_, j) => {
@@ -29,7 +30,12 @@ async function main() {
     await Book.insertMany(docs, { ordered: false, lean: true } as never);
   }
 
-  const sample = await Book.findOne({}).skip(Math.floor(N / 2));
+  console.log(`inserted in ${((Date.now() - tIns) / 1000).toFixed(0)}s`);
+  const st = await mongoose.connection.db!.command({ collStats: 'books' });
+  const mb = (b: number) => (b / 1024 / 1024).toFixed(0);
+  console.log(`storage: data=${mb(st.storageSize)}MB indexes=${mb(st.totalIndexSize)}MB avgObj=${st.avgObjSize}B`);
+
+  const sample = await Book.findOne({ isbn: `B${Math.floor(N / 2)}` });
   const term = sample!.titleTokens[0]!;
   const cases: Record<string, object> = {
     [`title prefix "${term.slice(0, 4)}"`]: { titleTokens: prefixRange(term.slice(0, 4)) },

@@ -48,7 +48,7 @@ React (Vite, TanStack Query)  ->  nginx /api  ->  Express API  ->  MongoDB (tran
 
 **Money is an append-only ledger.** Integer cents only. `postEntry` is the only way to change a balance: it applies the conditional `$inc` and inserts a ledger entry with `balanceAfterCents` in the same transaction. Every entry has a unique `idempotencyKey` (`hold_charge:{loanId}`, `late_fee:{loanId}:{date}`, top-up `paymentId`...), so retries and duplicate jobs cannot double-charge. The user's balance is a cache of the ledger sum (tested).
 
-**Search at 1M books without regex or `skip`.** Titles and authors are tokenised at write time (`titleTokens`, `authorTokens`). Each typed word is a prefix range `{$gte: t, $lt: t + '\uffff'}` inside `$elemMatch` on a multikey index `{tokens, year}`, so every query is an index range scan (no COLLSCAN, verified with `explain` by the benchmark script). Pagination is keyset on `_id`, never `skip`. Trade-off: prefix matching only, no relevance ranking or typo tolerance, and a larger index. At real scale the production path would be OpenSearch/Elasticsearch fed from MongoDB; it was not used here to keep the stack small.
+**Search at scale without regex or `skip`.** Titles and authors are tokenised at write time (`titleTokens`, `authorTokens`). Each typed word is a prefix range `{$gte: t, $lt: t + '\uffff'}` inside `$elemMatch` on a multikey index `{tokens, year}`, so every query is an index range scan (no COLLSCAN, verified with `explain` by the benchmark script). Pagination is keyset on `_id`, never `skip`. Trade-off: prefix matching only, no relevance ranking or typo tolerance, and a larger index. At real scale the production path would be OpenSearch/Elasticsearch fed from MongoDB; it was not used here to keep the stack small.
 
 **Late fees are computed, then settled.** The fee is a pure function of the due date and "now" (Brussels calendar days via luxon, so DST days and local midnight are right), shown live on "My loans". A daily job posts only the new delta to the ledger (idempotent key per loan and day); returning a late loan settles first. Once the fee reaches the retail price the loan closes as `bought`, the copy leaves the stock (`totalCopies--`) and no more fees accrue.
 
@@ -124,9 +124,21 @@ Money and stock stay consistent (there is never an oversold copy or a double cha
 | --- | --- | --- | --- | --- |
 | 10,000 | 6 ms, 9 keys / 9 docs examined | 4 ms, 2 keys / 0 docs | 5 ms, 1 key / 1 doc | 4 ms |
 | 100,000 | 15 ms, 116 keys / 115 docs | 3 ms, 9 keys / 7 docs | 2 ms, 12 keys / 12 docs | 9 ms |
-| 1,000,000 | 5 ms, 275 keys / 275 docs | 3 ms, 76 keys / 74 docs | 2 ms, 97 keys / 97 docs | 9 ms |
+| 1,000,000 | 7 ms, 275 keys / 275 docs | 6 ms, 76 keys / 74 docs | 3 ms, 97 keys / 97 docs | 9 ms |
+| 10,000,000 | 1581 ms (first query after the load, cold cache), 2752 keys / 2752 docs | 8 ms, 735 keys / 733 docs | 217 ms, 942 keys / 942 docs | 14 ms |
+| 100,000,000 | not measured, see below | | | |
 
-Why it works and scales: every plan is `IXSCAN` then `FETCH` (no `COLLSCAN`), and the work done is proportional to the page size plus a small number of keys for the prefix range, not to the collection size. Going from 10k to 1M documents (100x) leaves latency in the same single-digit milliseconds. `keysExamined` stays close to `docsExamined`, which stays close to the 21 documents returned, so the index is selective and almost nothing is read and discarded. Keyset pagination means page 50 costs the same as page 1, whereas `skip(N)` would examine N+limit entries. A regex like `/^wb/i` or `/wb/` cannot use an index range (case-insensitive or unanchored), and `$text` has no prefix matching, which is why tokens are stored lower-cased and queried as `[prefix, prefix + '\uffff')` ranges.
+Storage (measured): 1M books = 97 MB data + 243 MB indexes; 10M = 990 MB data + 3.1 GB indexes (about 260 B per document, the multikey token indexes being the bulk). Bulk load took 29 s for 1M and 1008 s for 10M.
+
+**100M was not measured.** The requirement is 100M references, so I started the benchmark at that size, but on a 15 GB laptop the load slowed as the indexes outgrew RAM (about 9.8M documents after 12 minutes and falling), projecting to many hours. I stopped it. Extrapolating the measured sizes gives roughly 10 GB of data and 31 GB of indexes at 100M, which needs a machine with enough RAM to keep the hot part of the indexes cached (or a sharded cluster). Run `npm run bench:search -- 100000000` on such a machine to get the real numbers.
+
+What the numbers show:
+- Every plan is `IXSCAN` then `FETCH` (no `COLLSCAN`), and a multi-word or year-filtered query is cheap because the index narrows it first (8 ms at 10M).
+- **The cost is not constant, though.** For a short, common prefix the keys examined grow linearly with the collection (275 at 1M, 2752 at 10M), so about 27k keys / documents at 100M. Because results are ordered by `_id` for the keyset cursor, MongoDB reads all matches of the prefix before returning the first 21. Warm, that is tens to a few hundred milliseconds (the 10M author query took 217 ms); cold, it is seconds (the 1.6 s above). Selective queries (more characters, more words, a year range) stay fast at any size.
+- Keyset pagination means page 50 costs the same as page 1, whereas `skip(N)` would examine N+limit entries.
+- A regex like `/^wb/i` or `/wb/` cannot use an index range (case-insensitive or unanchored), and `$text` has no prefix matching, which is why tokens are stored lower-cased and queried as `[prefix, prefix + '\uffff')` ranges.
+
+How I would close the gap for very common prefixes at 100M: cap the work with `maxTimeMS`, keep the hot index pages in RAM, and for real relevance ranking and early termination move search to OpenSearch/Elasticsearch fed from MongoDB (the production recommendation).
 
 The `explain` output also lists the rejected candidate plans, which is why `SORT` appears in the script's stage dump (the stage list is a regex over the whole explain, winning and rejected plans together). The data is synthetic (random words), so very common real-world prefixes such as "the" match far more keys; the limit and keyset cursor bound the cost per page, and that case is where OpenSearch would be the next step.
 
