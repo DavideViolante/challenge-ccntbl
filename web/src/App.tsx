@@ -1,5 +1,5 @@
 import { Route, Routes } from 'react-router';
-import { RequireAuth } from './components/AuthContext';
+import { GuestOnly, RequireAuth } from './components/AuthContext';
 import { Layout } from './components/Layout';
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage, SignupPage } from './pages/AuthPages';
 import { BookPage } from './pages/BookPage';
@@ -12,8 +12,10 @@ export function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="login" element={<LoginPage />} />
-        <Route path="signup" element={<SignupPage />} />
+        <Route element={<GuestOnly />}>
+          <Route path="login" element={<LoginPage />} />
+          <Route path="signup" element={<SignupPage />} />
+        </Route>
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
         <Route path="reset-password" element={<ResetPasswordPage />} />
         <Route element={<RequireAuth />}>

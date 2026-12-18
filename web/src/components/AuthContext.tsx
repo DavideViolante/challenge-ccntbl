@@ -30,3 +30,11 @@ export function RequireAuth({ role }: { role?: User['role'] }) {
   if (role && user.role !== role) return <Navigate to="/" replace />;
   return <Outlet />;
 }
+
+/** Sends already signed-in users away from the login and signup pages. */
+export function GuestOnly() {
+  const { data: user, isPending } = useMe();
+  if (isPending) return <p className="p-6 text-stone-500">Loading…</p>;
+  if (user) return <Navigate to={user.role === 'librarian' ? '/librarian/desk' : '/'} replace />;
+  return <Outlet />;
+}

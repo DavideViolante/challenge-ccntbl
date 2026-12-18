@@ -9,6 +9,13 @@ describe('auth guard', () => {
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
   });
 
+  it('redirects signed-in users away from the login page', async () => {
+    mockApi({ 'GET /auth/me': () => ({ user: member() }), 'GET /books': () => page([]) });
+    renderApp('/login');
+    expect(await screen.findByRole('search')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Log in' })).not.toBeInTheDocument();
+  });
+
   it('hides the librarian desk from members and redirects them away from it', async () => {
     mockApi({
       'GET /auth/me': () => ({ user: member() }),
