@@ -1,4 +1,5 @@
 import express from 'express';
+import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import pinoHttp from 'pino-http';
 import { randomUUID } from 'node:crypto';
@@ -14,6 +15,7 @@ export function createApp() {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1); // behind the nginx proxy: req.ip is the real client
+  app.use(helmet());
   app.use(
     pinoHttp({
       logger,
