@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { book, member, mockApi, page, renderApp } from './utils';
 
@@ -17,11 +17,21 @@ describe('search', () => {
     expect(queries).toEqual([null, 'dune']); // four keystrokes, one request
   });
 
-  it('only accepts digits in the year fields', async () => {
-    mockApi({ 'GET /auth/me': () => ({ user: member() }), 'GET /books': () => page([]) });
+  it('offers the catalogue year range in dropdowns that cannot contradict each other', async () => {
+    const api = mockApi({
+      'GET /auth/me': () => ({ user: member() }),
+      'GET /books/years': () => ({ min: 1990, max: 1995 }),
+      'GET /books': () => page([]),
+    });
     renderApp('/');
-    await userEvent.type(await screen.findByLabelText('Year from'), '19a9-x8');
-    expect(screen.getByLabelText('Year from')).toHaveValue('1998');
+    const from = await screen.findByLabelText('Year from');
+    const to = screen.getByLabelText('Year to');
+    await within(to).findByRole('option', { name: '1995' });
+    await userEvent.selectOptions(from, '1993');
+    expect(within(to).getByRole('option', { name: '1992' })).toBeDisabled();
+    expect(within(to).getByRole('option', { name: '1993' })).toBeEnabled();
+    await waitFor(() => expect(api.calls.some((c) => c.url.searchParams.get('yearFrom') === '1993')).toBe(true));
+    expect(api.count('GET /books/years')).toBe(1);
   });
 
   it('aborts the stale request so old results never overwrite newer ones', async () => {

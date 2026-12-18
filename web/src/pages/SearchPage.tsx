@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useBookSearch, type SearchFilters } from '../api/hooks';
-import { Badge, Button, Card, ErrorMessage, Field } from '../components/ui';
+import { useBookSearch, useYearRange, type SearchFilters } from '../api/hooks';
+import { Badge, Button, Card, ErrorMessage, Field, SelectField } from '../components/ui';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 
 export function SearchPage() {
@@ -9,6 +9,9 @@ export function SearchPage() {
   const debounced = useDebouncedValue(filters, 300);
   const search = useBookSearch(debounced);
   const set = (key: keyof SearchFilters) => (e: React.ChangeEvent<HTMLInputElement>) => setFilters((f) => ({ ...f, [key]: e.target.value }));
+  const { data: range } = useYearRange();
+  const years = range?.min != null && range.max != null ? Array.from({ length: range.max - range.min + 1 }, (_, i) => range.max! - i) : [];
+  const setYear = (key: 'yearFrom' | 'yearTo') => (e: React.ChangeEvent<HTMLSelectElement>) => setFilters((f) => ({ ...f, [key]: e.target.value }));
   const books = search.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
@@ -17,8 +20,14 @@ export function SearchPage() {
         <form role="search" className="grid gap-3 sm:grid-cols-4" onSubmit={(e) => e.preventDefault()}>
           <Field label="Title" value={filters.title} onChange={set('title')} placeholder="e.g. pride prej" />
           <Field label="Author" value={filters.author} onChange={set('author')} placeholder="e.g. austen" />
-          <Field label="Year from" inputMode="numeric" value={filters.yearFrom} onChange={set('yearFrom')} />
-          <Field label="Year to" inputMode="numeric" value={filters.yearTo} onChange={set('yearTo')} />
+          <SelectField label="Year from" value={filters.yearFrom} onChange={setYear('yearFrom')}>
+            <option value="">Any</option>
+            {years.map((y) => <option key={y} value={y} disabled={Boolean(filters.yearTo) && y > Number(filters.yearTo)}>{y}</option>)}
+          </SelectField>
+          <SelectField label="Year to" value={filters.yearTo} onChange={setYear('yearTo')}>
+            <option value="">Any</option>
+            {years.map((y) => <option key={y} value={y} disabled={Boolean(filters.yearFrom) && y < Number(filters.yearFrom)}>{y}</option>)}
+          </SelectField>
         </form>
       </Card>
       <ErrorMessage error={search.error} />

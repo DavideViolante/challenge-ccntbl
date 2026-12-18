@@ -29,6 +29,17 @@ export const useBookSearch = (filters: SearchFilters) =>
     placeholderData: (previous) => previous,
   });
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The catalogue's year range barely changes, so it is kept for a day (the API sends a matching Cache-Control). */
+export const useYearRange = () =>
+  useQuery({
+    queryKey: ['book-years'],
+    queryFn: ({ signal }) => api<{ min: number | null; max: number | null }>('/books/years', { signal }),
+    staleTime: DAY_MS,
+    gcTime: DAY_MS,
+  });
+
 export const useBook = (id: string) => useQuery({ queryKey: ['book', id], queryFn: async ({ signal }) => (await api<{ book: Book }>(`/books/${id}`, { signal })).book });
 
 export const useMyLoans = (status?: LoanStatus | 'open') =>

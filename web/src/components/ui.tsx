@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
 import { ApiError } from '../api/client';
 
 export function Button({ variant = 'primary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' }) {
@@ -33,6 +33,17 @@ export function Field({ label, error, onChange, ...props }: InputHTMLAttributes<
         <input className="w-full rounded border border-stone-300 bg-white px-3 py-1.5" aria-invalid={Boolean(error)} onChange={handleChange} {...props} />
       </label>
       {error && <span role="alert" className="mt-1 block text-red-700">{error}</span>}
+    </div>
+  );
+}
+
+export function SelectField({ label, children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
+  return (
+    <div className="text-sm">
+      <label>
+        <span className="mb-1 block font-medium">{label}</span>
+        <select className="w-full rounded border border-stone-300 bg-white px-3 py-1.5" {...props}>{children}</select>
+      </label>
     </div>
   );
 }
