@@ -40,6 +40,20 @@ describe('book page actions', () => {
     expect(screen.queryByRole('button', { name: /Place hold/ })).not.toBeInTheDocument();
   });
 
+  it('lets the member cancel a hold from the book page', async () => {
+    let cancelled = false;
+    const api = mockApi(
+      base({
+        'GET /loans': () => page(cancelled ? [] : [loan({ id: 'l1', status: 'held' })]),
+        'POST /loans/l1/cancel': () => { cancelled = true; return loan({ id: 'l1', status: 'cancelled' }); },
+      }),
+    );
+    renderApp('/books/b1');
+    await userEvent.click(await screen.findByRole('button', { name: /Cancel hold/ }));
+    expect(await screen.findByRole('button', { name: /Place hold/ })).toBeInTheDocument();
+    expect(api.count('POST /loans/l1/cancel')).toBe(1);
+  });
+
   it('has no hold button at the 3-item limit', async () => {
     mockApi(base({ 'GET /loans': () => page([loan({ id: '1', bookId: 'a' }), loan({ id: '2', bookId: 'b' }), loan({ id: '3', bookId: 'c' })]) }));
     renderApp('/books/b1');

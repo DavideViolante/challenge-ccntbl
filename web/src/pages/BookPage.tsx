@@ -1,7 +1,7 @@
 import { useParams } from 'react-router';
-import { useBook, useJoinWaitlist, useLeaveWaitlist, useMe, useMyLoans, usePlaceHold, useWaitlist } from '../api/hooks';
+import { useBook, useCancelHold, useJoinWaitlist, useLeaveWaitlist, useMe, useMyLoans, usePlaceHold, useWaitlist } from '../api/hooks';
 import { Badge, Button, Card, ErrorMessage } from '../components/ui';
-import { formatCents } from '../lib/format';
+import { formatCents, formatDate } from '../lib/format';
 
 const MAX_ACTIVE = 3;
 const HOLD_FEE_CENTS = 300;
@@ -16,6 +16,7 @@ export function BookPage() {
   const hold = usePlaceHold(id);
   const join = useJoinWaitlist(id);
   const leave = useLeaveWaitlist(id);
+  const cancel = useCancelHold();
 
   if (book.isPending) return <p>Loading…</p>;
   if (book.error || !book.data) return <ErrorMessage error={book.error ?? new Error('not found')} />;
@@ -30,7 +31,15 @@ export function BookPage() {
   let action: React.ReactNode = null;
   if (isMember) {
     if (mine) {
-      action = <p role="status">{mine.status === 'held' ? 'You have a hold on this book. Collect it at the desk.' : 'You are currently borrowing this book.'}</p>;
+      action =
+        mine.status === 'held' ? (
+          <div className="flex items-center gap-3">
+            <p role="status">You have a hold on this book. Collect it at the desk before {formatDate(mine.holdExpiresAt)}.</p>
+            <Button variant="secondary" disabled={cancel.isPending} onClick={() => cancel.mutate(mine.id)}>Cancel hold (refund {formatCents(HOLD_FEE_CENTS)})</Button>
+          </div>
+        ) : (
+          <p role="status">You are currently borrowing this book{mine.dueAt ? `, due ${formatDate(mine.dueAt)}` : ''}.</p>
+        );
     } else if (position) {
       action = (
         <div className="flex items-center gap-3">
@@ -58,7 +67,7 @@ export function BookPage() {
       <p className="text-stone-600">{b.author} · {b.year}{b.publisher ? ` · ${b.publisher}` : ''}</p>
       <p className="text-sm text-stone-500">ISBN {b.isbn}</p>
       <Badge tone={b.availableCopies > 0 ? 'good' : 'warn'}>{b.availableCopies} of {b.totalCopies} copies available</Badge>
-      <ErrorMessage error={hold.error ?? join.error ?? leave.error} />
+      <ErrorMessage error={hold.error ?? join.error ?? leave.error ?? cancel.error} />
       {action}
       {isMember && <p className="text-xs text-stone-500">A hold keeps a copy for you for 48 hours and costs {formatCents(HOLD_FEE_CENTS)}, refunded if you cancel before it expires.</p>}
     </Card>
