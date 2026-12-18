@@ -23,6 +23,8 @@ import { WaitlistEntry } from '../repositories/waitlist.model';
 export interface LoanDto {
   id: string;
   memberId: string;
+  /** Only set on listings, where it is resolved in one batch query. */
+  memberEmail?: string;
   bookId: string;
   bookTitle: string;
   bookPriceCents: number;
@@ -428,6 +430,9 @@ export async function listLoans(
     .limit(limit + 1)
     .lean<LoanDoc[]>();
   const items = rows.slice(0, limit).map((l) => toLoanDto(l));
+  const users = await User.find({ _id: { $in: [...new Set(items.map((i) => i.memberId))] } }, { email: 1 }).lean();
+  const emails = new Map(users.map((u) => [u._id.toString(), u.email]));
+  for (const item of items) item.memberEmail = emails.get(item.memberId);
   return {
     items,
     nextCursor: rows.length > limit ? items[items.length - 1]!.id : null,

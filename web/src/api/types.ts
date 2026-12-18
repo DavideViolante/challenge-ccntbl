@@ -23,6 +23,7 @@ export type LoanStatus = 'held' | 'active' | 'returned' | 'bought' | 'cancelled'
 export interface Loan {
   id: string;
   memberId: string;
+  memberEmail?: string;
   bookId: string;
   bookTitle: string;
   bookPriceCents: number;

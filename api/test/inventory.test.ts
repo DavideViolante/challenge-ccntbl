@@ -175,6 +175,8 @@ describe('pickup and return', () => {
     await m.agent.post(`/librarian/loans/${hold.id}/pickup`).expect(403);
     const loan = (await lib.post(`/librarian/loans/${hold.id}/pickup`).expect(200)).body;
     expect(loan.status).toBe('active');
+    const listed = (await lib.get('/librarian/loans').query({ memberEmail: m.email })).body.items;
+    expect(listed[0].memberEmail).toBe(m.email);
     expect(new Date(loan.dueAt).getTime() - new Date(loan.pickedUpAt).getTime()).toBe(21 * 24 * 3600 * 1000);
     let b = await stock(book.id);
     expect([b.heldCopies, b.loanedCopies]).toEqual([0, 1]);

@@ -38,7 +38,7 @@ export function DeskPage() {
               <div>
                 <p className="font-medium">{l.bookTitle}</p>
                 <p className="text-sm text-stone-600">
-                  Member {l.memberId.slice(-6)} · {l.status === 'held' ? `hold until ${formatDate(l.holdExpiresAt)}` : `due ${formatDate(l.dueAt)}`}
+                  {l.memberEmail ?? `Member ${l.memberId.slice(-6)}`} · {l.status === 'held' ? `hold until ${formatDate(l.holdExpiresAt)}` : `due ${formatDate(l.dueAt)}`}
                   {l.lateFeeCents > 0 && ` · late fee ${formatCents(l.lateFeeCents)}`}
                 </p>
               </div>
