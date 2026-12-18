@@ -37,6 +37,10 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     res.status(400).json({ error: { code: 'bad_request', message: 'Malformed request' } });
     return;
   }
+  if ((err as { status?: number })?.status === 413) {
+    res.status(413).json({ error: { code: 'payload_too_large', message: 'Request body too large' } });
+    return;
+  }
   (req.log ?? logger).error({ err }, 'unhandled error');
   res.status(500).json({ error: { code: 'internal_error', message: 'Internal server error' } });
 }

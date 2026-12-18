@@ -6,6 +6,7 @@ process.env.RUN_WORKERS = 'false';
 process.env.QUEUE_PREFIX = `test-${process.pid}-${Date.now()}`;
 process.env.EMAIL_RETRY_DELAY_MS = '50';
 process.env.AUTH_RATE_LIMIT_MAX = '100000';
+process.env.API_RATE_LIMIT_MAX = '100000';
 
 const baseUrl = process.env.TEST_MONGO_URL ?? 'mongodb://127.0.0.1:27017';
 const dbName = `library_test_${process.pid}_${Date.now()}`;
