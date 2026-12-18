@@ -6,7 +6,8 @@ import { Redis } from 'ioredis';
 
 export const BASE_URL = process.env.WEB_URL ?? 'http://127.0.0.1:5173';
 const MAILPIT_URL = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025';
-const MONGO_URL = process.env.MONGO_URL ?? 'mongodb://127.0.0.1:27017/library?directConnection=true';
+// The e2e overlay points the stack at library_e2e; the default database `library` holds the development data.
+export const MONGO_URL = process.env.MONGO_URL ?? 'mongodb://127.0.0.1:27017/library_e2e?directConnection=true';
 const REDIS_URL = process.env.REDIS_URL ?? 'redis://127.0.0.1:6379';
 
 export const PASSWORD = 'password123';

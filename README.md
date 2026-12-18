@@ -37,14 +37,14 @@ cd api && npm run bench:search:csv -- 10000 100000 1000000   # realistic benchma
 
 ### End-to-end tests (Playwright)
 
-They drive the real app in Chromium against the running stack. Use the e2e overlay, which only raises the abuse limits (every test signs up its own users from one IP):
+They drive the real app in Chromium against the running stack. Use the e2e overlay: it points the stack at a separate database (`library_e2e`, seeded on startup) so the development data is never touched, and raises the abuse limits (every test signs up its own users from one IP):
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build
 cd e2e && npm install && npx playwright install chromium && npm test
 ```
 
-Each test creates its own members and books (unique titles), so tests run in parallel and can be repeated on the same data. Time-based rules (48 h hold expiry, overdue fees, buy-out) are covered by moving the loan's dates in Mongo and running the daily sweep on demand through its queue, instead of waiting.
+Each test creates its own members and books (unique titles), so tests run in parallel and can be repeated on the same data. A global teardown deletes the members and books the suite created. Time-based rules (48 h hold expiry, overdue fees, buy-out) are covered by moving the loan's dates in Mongo and running the daily sweep on demand through its queue, instead of waiting.
 
 ## Architecture
 
