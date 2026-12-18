@@ -4,13 +4,19 @@ import { useBookSearch, useYearRange, type SearchFilters } from '../api/hooks';
 import { Badge, Button, Card, ErrorMessage, Field, SelectField } from '../components/ui';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 
+const PRE_MODERN_YEAR = 1900;
+
 export function SearchPage() {
   const [filters, setFilters] = useState<SearchFilters>({ title: '', author: '', yearFrom: '', yearTo: '' });
   const debounced = useDebouncedValue(filters, 300);
   const search = useBookSearch(debounced);
   const set = (key: keyof SearchFilters) => (e: React.ChangeEvent<HTMLInputElement>) => setFilters((f) => ({ ...f, [key]: e.target.value }));
   const { data: range } = useYearRange();
-  const years = range?.min != null && range.max != null ? Array.from({ length: range.max - range.min + 1 }, (_, i) => range.max! - i) : [];
+  // Individual years from 1900; everything older is one "Before 1900" choice (a "to" value only: "from" already has "Any").
+  const hasRange = range?.min != null && range.max != null;
+  const firstYear = hasRange ? Math.max(range.min!, PRE_MODERN_YEAR) : 0;
+  const years = hasRange ? Array.from({ length: Math.max(0, range.max! - firstYear + 1) }, (_, i) => range.max! - i) : [];
+  const hasOlder = hasRange && range.min! < PRE_MODERN_YEAR;
   const setYear = (key: 'yearFrom' | 'yearTo') => (e: React.ChangeEvent<HTMLSelectElement>) => setFilters((f) => ({ ...f, [key]: e.target.value }));
   const books = search.data?.pages.flatMap((p) => p.items) ?? [];
 
@@ -27,6 +33,7 @@ export function SearchPage() {
           <SelectField label="Year to" value={filters.yearTo} onChange={setYear('yearTo')}>
             <option value="">Any</option>
             {years.map((y) => <option key={y} value={y} disabled={Boolean(filters.yearFrom) && y < Number(filters.yearFrom)}>{y}</option>)}
+            {hasOlder && <option value={PRE_MODERN_YEAR - 1} disabled={Boolean(filters.yearFrom) && PRE_MODERN_YEAR - 1 < Number(filters.yearFrom)}>Before {PRE_MODERN_YEAR}</option>}
           </SelectField>
         </form>
       </Card>

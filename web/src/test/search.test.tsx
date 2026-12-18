@@ -34,6 +34,21 @@ describe('search', () => {
     expect(api.count('GET /books/years')).toBe(1);
   });
 
+  it('groups everything before 1900 into one "to" choice', async () => {
+    const api = mockApi({
+      'GET /auth/me': () => ({ user: member() }),
+      'GET /books/years': () => ({ min: 1450, max: 1902 }),
+      'GET /books': () => page([]),
+    });
+    renderApp('/');
+    const to = await screen.findByLabelText('Year to');
+    await within(to).findByRole('option', { name: 'Before 1900' });
+    expect(within(to).getAllByRole('option')).toHaveLength(1 + 3 + 1); // Any, 1902..1900, Before 1900
+    expect(within(screen.getByLabelText('Year from')).queryByRole('option', { name: 'Before 1900' })).not.toBeInTheDocument();
+    await userEvent.selectOptions(to, 'Before 1900');
+    await waitFor(() => expect(api.calls.some((c) => c.url.searchParams.get('yearTo') === '1899')).toBe(true));
+  });
+
   it('aborts the stale request so old results never overwrite newer ones', async () => {
     const aborted: string[] = [];
     mockApi({
