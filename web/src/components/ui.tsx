@@ -10,12 +10,27 @@ export function Button({ variant = 'primary', className = '', ...props }: Button
   return <button className={`rounded px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`} {...props} />;
 }
 
-export function Field({ label, error, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string }) {
+/** Strips characters that can't be part of a number: digits only, or digits with one dot and up to 2 decimals. */
+function sanitizeNumeric(value: string, mode: 'numeric' | 'decimal') {
+  if (mode === 'numeric') return value.replace(/\D/g, '');
+  const cleaned = value.replace(/,/g, '.').replace(/[^\d.]/g, '');
+  const [int = '', ...rest] = cleaned.split('.');
+  return rest.length ? `${int}.${rest.join('').slice(0, 2)}` : int;
+}
+
+export function Field({ label, error, onChange, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string }) {
+  const mode = props.inputMode === 'numeric' || props.inputMode === 'decimal' ? props.inputMode : undefined;
+  const handleChange: typeof onChange = onChange && mode
+    ? (e) => {
+        e.target.value = sanitizeNumeric(e.target.value, mode);
+        onChange(e);
+      }
+    : onChange;
   return (
     <div className="text-sm">
       <label>
         <span className="mb-1 block font-medium">{label}</span>
-        <input className="w-full rounded border border-stone-300 bg-white px-3 py-1.5" aria-invalid={Boolean(error)} {...props} />
+        <input className="w-full rounded border border-stone-300 bg-white px-3 py-1.5" aria-invalid={Boolean(error)} onChange={handleChange} {...props} />
       </label>
       {error && <span role="alert" className="mt-1 block text-red-700">{error}</span>}
     </div>

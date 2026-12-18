@@ -17,6 +17,13 @@ describe('search', () => {
     expect(queries).toEqual([null, 'dune']); // four keystrokes, one request
   });
 
+  it('only accepts digits in the year fields', async () => {
+    mockApi({ 'GET /auth/me': () => ({ user: member() }), 'GET /books': () => page([]) });
+    renderApp('/');
+    await userEvent.type(await screen.findByLabelText('Year from'), '19a9-x8');
+    expect(screen.getByLabelText('Year from')).toHaveValue('1998');
+  });
+
   it('aborts the stale request so old results never overwrite newer ones', async () => {
     const aborted: string[] = [];
     mockApi({
