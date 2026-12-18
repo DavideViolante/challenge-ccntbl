@@ -183,6 +183,6 @@ Approach used to complete this tech challenge:
 5. From the final response after the implementation and from what AI wrote on this file (see "Left out" paragraph), I started iterating again with AI, one item for each iteration
    * 5a. AI made some assumptions, I read them to check if I agree too
    * 5b. I ask AI about some stuff I don't know or don't understand (eg: \uffff)
-   * 5c. AI didn't test on a real browser -> I run the project to see the result and make some UI/UX adjustments -> I also ask AI to navigate the app by themself and check if everything work as planned
+   * 5c. AI didn't test on a real browser -> I run the project to see the result and make some UI/UX adjustments -> I also ask AI to navigate the app by themself and check if everything work as planned (it found 1 real bug)
    * 5d. AI left out rate limiting -> it's ok for a test demo, should be added on a real scenario
    * 5e. I asked AI to create benchmark tests to understand the real performance on huge dataset, see [Search benchmark above](#search-benchmark)
