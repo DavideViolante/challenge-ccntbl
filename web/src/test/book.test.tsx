@@ -4,7 +4,7 @@ import { apiError, book, loan, member, mockApi, page, renderApp, type Handler } 
 
 const base = (over: Record<string, Handler> = {}) => ({
   'GET /auth/me': () => ({ user: member() }),
-  'GET /books/b1': () => book(),
+  'GET /books/b1': () => ({ book: book() }),
   'GET /loans': () => page([]),
   'GET /waitlist': () => ({ items: [] }),
   ...over,
@@ -22,7 +22,7 @@ describe('book page actions', () => {
     let joined = false;
     mockApi(
       base({
-        'GET /books/b1': () => book({ availableCopies: 0 }),
+        'GET /books/b1': () => ({ book: book({ availableCopies: 0 }) }),
         'GET /waitlist': () => ({ items: joined ? [{ bookId: 'b1', title: 'Dune', joinedAt: '2025-01-01T00:00:00Z', position: 2 }] : [] }),
         'POST /books/b1/waitlist': () => { joined = true; return { bookId: 'b1', position: 2 }; },
       }),
@@ -66,7 +66,7 @@ describe('book page actions', () => {
     const api = mockApi(
       base({
         'GET /auth/me': () => ({ user: member({ balanceCents: held ? 4700 : 5000 }) }),
-        'GET /books/b1': () => book({ availableCopies: held ? 0 : 1 }),
+        'GET /books/b1': () => ({ book: book({ availableCopies: held ? 0 : 1 }) }),
         'GET /loans': () => page(held ? [loan({ status: 'held' })] : []),
         'POST /books/b1/holds': () => { held = true; return loan({ status: 'held' }); },
       }),

@@ -34,7 +34,7 @@ export const useBookSearch = (filters: SearchFilters) =>
     placeholderData: (previous) => previous,
   });
 
-export const useBook = (id: string) => useQuery({ queryKey: ['book', id], queryFn: ({ signal }) => api<Book>(`/books/${id}`, { signal }) });
+export const useBook = (id: string) => useQuery({ queryKey: ['book', id], queryFn: async ({ signal }) => (await api<{ book: Book }>(`/books/${id}`, { signal })).book });
 
 export const useMyLoans = (status?: LoanStatus | 'open') =>
   useQuery({
