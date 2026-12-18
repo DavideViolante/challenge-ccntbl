@@ -4,6 +4,9 @@
 
 Members search the catalogue, place holds (€3, 48h), collect books at the desk, pay late fees from a wallet and get email reminders. Librarians manage the references and run the desk (pickup and returns). Backend: Node.js, TypeScript, Express, MongoDB. Front-end: React, TypeScript.
 
+## Demo image
+![demo.png](demo.png)
+
 ## Run it
 
 ```bash
