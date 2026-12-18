@@ -29,8 +29,8 @@ This starts MongoDB (single-node replica set, needed for transactions), Redis, M
 Infrastructure for the backend tests: `docker compose up -d mongo redis mailpit`.
 
 ```bash
-cd api && npm install && npm test      # Jest: 73 tests (concurrency, ledger, late fees, jobs, ...)
-cd web && npm install && npm test      # Vitest + Testing Library: 26 tests
+cd api && npm install && npm test      # Jest: 81 tests (concurrency, ledger, late fees, jobs, ...)
+cd web && npm install && npm test      # Vitest + Testing Library: 31 tests
 cd api && npm run bench:search -- 1000000   # synthetic search benchmark, prints explain() stats
 cd api && npm run bench:search:csv -- 10000 100000 1000000   # realistic benchmark based on books_sample.csv
 ```
@@ -41,10 +41,30 @@ They drive the real app in Chromium against the running stack. Use the e2e overl
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build
-cd e2e && npm install && npx playwright install chromium && npm test
+cd e2e && npm install && npx playwright install chromium && npm test   # Playwright: 36 tests
 ```
 
 Each test creates its own members and books (unique titles), so tests run in parallel and can be repeated on the same data. A global teardown deletes the members and books the suite created. Time-based rules (48 h hold expiry, overdue fees, buy-out) are covered by moving the loan's dates in Mongo and running the daily sweep on demand through its queue, instead of waiting.
+
+### What proves what
+
+| Requirement | Where it is tested |
+| --- | --- |
+| Sessions survive reload, logout ends them server-side; no self-chosen role | `auth.test.ts`; e2e `auth.spec.ts` |
+| Password reset (single use, no account enumeration) | `auth.test.ts`; e2e `auth.spec.ts` (link read from Mailpit) |
+| Account deletion | `auth.test.ts` |
+| Search by title, author, year range; index only, keyset pages | `catalogue.test.ts`; e2e `search.spec.ts`; benchmarks |
+| Seed is idempotent | `catalogue.test.ts` (books seed) |
+| Last copy goes to one of many concurrent holds; max 3; no duplicate book | `inventory.test.ts`; e2e `member.spec.ts` |
+| Hold: €3 charge, refund on cancel, none on expiry; 48 h expiry | `inventory.test.ts`; e2e `member.spec.ts` |
+| Pickup (due +21 days), returns, history | `inventory.test.ts`; e2e `member.spec.ts` (desk) |
+| Waitlist: FIFO promotion, no over-allocation | `inventory.test.ts`; e2e `member.spec.ts` |
+| Mock payment is idempotent, even concurrently | `wallet.test.ts` |
+| Ledger: no overdraft by holds, every change traceable, duplicate keys rejected | `wallet.test.ts` |
+| Late fee in Brussels days (DST), buy-out, negative balance blocks holds | `lateFees.test.ts`; e2e `member.spec.ts` |
+| Each email once, retried on failure, sent after crashes | `jobs.test.ts`; e2e (Mailpit) |
+| Role protection, brute-force lockout, rate limits, Origin check | `auth.test.ts`, `health.test.ts`; e2e route protection |
+| Front-end state: forms, guards, holds, wallet, desk | `web/src/test`; e2e |
 
 ## Architecture
 
@@ -58,6 +78,8 @@ React (Vite, TanStack Query)  ->  nginx /api  ->  Express API  ->  MongoDB (tran
 ```
 
 ### Key design decisions
+
+Each one is a trade-off: what I chose, why, and what it costs.
 
 **Correctness under concurrency.** Every state change that spans several documents runs in a MongoDB transaction (`runInTransaction`, which also retries transient write conflicts and publishes domain events only after commit). A hold does, atomically: take a copy with a conditional update (`held + loaned < total`), claim one of the member's 3 slots *and* debit the €3 in a single conditional `$inc` on the user (`balance >= 300`, `activeCount < 3`), insert the hold, and write the ledger entry. A partial unique index on `{memberId, bookId}` (open holds and loans only) prevents a duplicate reference. Tests fire parallel requests for the last copy, for the 3-item limit and for the same book twice.
 
@@ -136,53 +158,7 @@ Money and stock stay consistent (there is never an oversold copy or a double cha
 
 ## Search benchmark
 
-`npm run bench:search -- <N>` (in `api/`) loads N synthetic books into a throw-away database, runs typical queries with `explain('executionStats')`, then drops the database. Results on a laptop with a local Docker MongoDB (single run, warm cache; numbers are indicative):
-
-| Books | Title prefix (4 chars), first page of 21 | Title prefix + year 1900-1950 | Author prefix | `searchBooks` first page |
-| --- | --- | --- | --- | --- |
-| 10,000 | 6 ms, 9 keys / 9 docs examined | 4 ms, 2 keys / 0 docs | 5 ms, 1 key / 1 doc | 4 ms |
-| 100,000 | 15 ms, 116 keys / 115 docs | 3 ms, 9 keys / 7 docs | 2 ms, 12 keys / 12 docs | 9 ms |
-| 1,000,000 | 7 ms, 275 keys / 275 docs | 6 ms, 76 keys / 74 docs | 3 ms, 97 keys / 97 docs | 9 ms |
-| 10,000,000 | 1581 ms (first query after the load, cold cache), 2752 keys / 2752 docs | 8 ms, 735 keys / 733 docs | 217 ms, 942 keys / 942 docs | 14 ms |
-| 100,000,000 | not measured, see below | | | |
-
-Storage (measured): 1M books = 97 MB data + 243 MB indexes; 10M = 990 MB data + 3.1 GB indexes (about 260 B per document, the multikey token indexes being the bulk). Bulk load took 29 s for 1M and 1008 s for 10M.
-
-**100M was not measured.** The requirement is 100M references, so I started the benchmark at that size, but on a 15 GB laptop the load slowed as the indexes outgrew RAM (about 9.8M documents after 12 minutes and falling), projecting to many hours. I stopped it. Extrapolating the measured sizes gives roughly 10 GB of data and 31 GB of indexes at 100M, which needs a machine with enough RAM to keep the hot part of the indexes cached (or a sharded cluster). Run `npm run bench:search -- 100000000` on such a machine to get the real numbers.
-
-What the numbers show:
-- Every plan is `IXSCAN` then `FETCH` (no `COLLSCAN`), and a multi-word or year-filtered query is cheap because the index narrows it first (8 ms at 10M).
-- **The cost is not constant, though.** For a short, common prefix the keys examined grow linearly with the collection (275 at 1M, 2752 at 10M), so about 27k keys / documents at 100M. Because results are ordered by `_id` for the keyset cursor, MongoDB reads all matches of the prefix before returning the first 21. Warm, that is tens to a few hundred milliseconds (the 10M author query took 217 ms); cold, it is seconds (the 1.6 s above). Selective queries (more characters, more words, a year range) stay fast at any size.
-- Keyset pagination means page 50 costs the same as page 1, whereas `skip(N)` would examine N+limit entries.
-- A regex like `/^wb/i` or `/wb/` cannot use an index range (case-insensitive or unanchored), and `$text` has no prefix matching, which is why tokens are stored lower-cased and queried as `[prefix, prefix + '\uffff')` ranges.
-
-How I would close the gap for very common prefixes at 100M: cap the work with `maxTimeMS`, keep the hot index pages in RAM, and for real relevance ranking and early termination move search to OpenSearch/Elasticsearch fed from MongoDB (the production recommendation).
-
-The `explain` output also lists the rejected candidate plans, which is why `SORT` appears in the script's stage dump (the stage list is a regex over the whole explain, winning and rejected plans together). The data is synthetic (random words), so very common real-world prefixes such as "the" match far more keys; the limit and keyset cursor bound the cost per page, and that case is where OpenSearch would be the next step.
-
-### Realistic benchmark (from the provided CSV)
-
-The synthetic benchmark above uses a tiny random vocabulary, so I added `api/scripts/search-bench-csv.ts` (`cd api && npm run bench:search:csv -- 10000 100000 1000000`). It loads the real `books_sample.csv` (9,999 unique books) and grows it to the target size with similar documents: the same real titles and authors (so the word frequencies stay real, e.g. "the" appears in 37% of titles), random edition suffixes ("Second Edition", "A Novel"...) and years shifted by up to 10. Queries are derived from the data (very common, medium and rare words, multi-word, author, year range) and each is run 30 times through the real `searchBooks` service; times are the median / p95 of the first page (20 results) in ms, on a laptop with Docker MongoDB, warm cache. The `explain` figures are for the same query with `limit(21)`.
-
-| Query | Matches at 1M | Keys examined at 10k / 100k / 1M | Median ms at 10k / 100k / 1M |
-| --- | --- | --- | --- |
-| common word "the" | 367,841 | 57 / 57 / 57 | 2.6 / 1.5 / 2.1 |
-| "the" + years 1990-2000 | 167,098 | 86 / 86 / 86 | 2.0 / 1.4 / 1.7 |
-| common author "john" | 29,603 | 296 / 447 / 447 | 2.7 / 11 / 2.0 |
-| medium word "sex" | 3,500 | 35 / 350 / 3,500 | 2.1 / 2.9 / 13 |
-| rare word "dunkel" | 200 | 2 / 20 / 200 | 1.3 / 1.6 / 2.2 |
-| two words "decision in" | 101 | 3 / 31 / 301 | 1.1 / 1.4 / 2.4 |
-| full author "Emma Donoghue" | 400 | 4 / 40 / 400 | 1.2 / 1.5 / 3.9 |
-| title "decision" + author "carlo" | 101 | 3 / 31 / 301 | 1.1 / 1.3 / 3.7 |
-
-Deep pagination (50 keyset pages of "the"): page 50 costs 1 to 3 ms at every size, the same as page 1. At 1M the data is 169 MB and the indexes 530 MB; loading 1M took 49 s.
-
-How to read it, because the planner picks different plans by selectivity:
-- **Very common words** ("the", "john"): MongoDB walks the `_id` order and stops after 21 matches. Keys examined are constant (57 / 447) regardless of collection size, since 1 in 3 documents matches.
-- **Rare or specific queries** (a rare word, a full author name, two words): the token index narrows the set and the matches are sorted by `_id`. The cost is proportional to the number of matches (301 keys for 101 matches, a few ms) and stays small because the match set is small.
-- **Medium-frequency words** ("sex", 0.35% of titles) are the worst case: the matches are too many to sort cheaply and too few for the `_id` walk to stop early, so keys examined grow linearly with the collection (35 / 350 / 3,500). At 1M this costs 13 ms (p95 20 ms). Extrapolating linearly to 100M gives about 350k keys, which I expect to be in the order of a second or more, and that is the query shape I would move to OpenSearch first. I did not measure 100M (see above).
-
-The first run on each fresh page of the first deep-pagination walk shows cold-cache cost (95 ms at 1M), which later pages do not pay. The synthetic copies repeat the same words, so very real-world effects such as a long tail of different words are only approximated.
+Full results, method and analysis: [docs/BENCHMARK.md](docs/BENCHMARK.md). In short: every query is an index scan with keyset pagination, and selective queries stay at a few ms up to 10M books (up to 1M on the realistic CSV-based data). A medium-frequency word is the worst case, as its cost grows linearly with the collection. 100M was not measured (it needs more RAM than a laptop has) and would call for OpenSearch/Elasticsearch.
 
 ## How AI was used
 
@@ -202,6 +178,6 @@ Approach used to complete this tech challenge:
    * 5b. I ask AI about some stuff I don't know or don't understand (eg: \uffff)
    * 5c. AI didn't test on a real browser -> I run the project to see the result and make some UI/UX adjustments -> I also ask AI to navigate the app by themself and check if everything work as planned (it found 1 real bug)
    * 5d. AI left out rate limiting -> it's ok for a test demo, should be added on a real scenario
-   * 5e. I asked AI to create benchmark tests to understand the real performance on huge dataset, see [Search benchmark above](#search-benchmark)
+   * 5e. I asked AI to create benchmark tests to understand the real performance on huge dataset, see [docs/BENCHMARK.md](docs/BENCHMARK.md)
    * 5f. Asked some security questions such as can a member access librarians page and confirmed auth middlewares exist -> Asked to add some more security measurements such as rate limits
 
