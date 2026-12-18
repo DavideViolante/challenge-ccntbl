@@ -136,6 +136,7 @@ Errors are `{ "error": { "code", "message", "details?" } }`. Lists use keyset pa
 
 ## Left out, and what I would do with more time
 
+- Email verification and signup abuse protection: accounts are active immediately, so a bot can create many accounts (30 signups per IP per 15 min), squat someone else's address, and, with the free mock top-up, tie up copies with holds. Fix: a single-use verification token (reusing the password-reset machinery) required before holds and top-ups, a stricter signup-only limit, a CAPTCHA and a disposable-email blocklist.
 - CSRF tokens in addition to SameSite and the Origin check; per-user rate limits on the rest of the API.
 - A transactional outbox (instead of in-process events + sweep repair), with SNS/SQS between services if the monolith is split.
 - OpenSearch/Elasticsearch for relevance, typo tolerance and facets once the catalogue outgrows prefix search.
