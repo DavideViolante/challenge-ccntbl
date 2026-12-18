@@ -6,6 +6,7 @@ import { initModels } from './shared/db';
 import { registerEventHandlers } from './jobs/handlers';
 import { closeQueues, scheduleDailySweep } from './jobs/queues';
 import { startWorkers } from './jobs/workers';
+import { closeRateLimiter } from './shared/rateLimit';
 
 async function main() {
   await mongoose.connect(config.MONGO_URL);
@@ -20,6 +21,7 @@ async function main() {
     server.close();
     await workers?.close();
     await closeQueues();
+    await closeRateLimiter();
     await mongoose.disconnect();
     process.exit(0);
   };

@@ -57,7 +57,7 @@ React (Vite, TanStack Query)  ->  nginx /api  ->  Express API  ->  MongoDB (tran
 
 **Events.** A tiny in-process event bus decouples modules (`hold.placed`, `hold.expired`, `book.copies_increased`, `member.deleted`...). Handlers only enqueue idempotent jobs. Known gap: a crash between commit and enqueue loses the event, which the daily sweep repairs. In production I would use a transactional outbox plus SNS/SQS (not used here to keep the project self-contained).
 
-**Auth.** Server-side sessions in MongoDB (random token in an httpOnly, SameSite=Lax cookie; only its sha256 is stored; TTL index), argon2 password hashes, single-use hashed reset tokens (1h), the same response whether or not an email exists, `member` / `librarian` roles. SameSite=Lax is the CSRF protection; the API and front-end share an origin through the `/api` proxy.
+**Auth.** Server-side sessions in MongoDB (random token in an httpOnly, SameSite=Lax cookie; only its sha256 is stored; TTL index), argon2 password hashes, single-use hashed reset tokens (1h), the same response whether or not an email exists, `member` / `librarian` roles. SameSite=Lax is the CSRF protection; the API and front-end share an origin through the `/api` proxy. Rate limiting (Redis counters, fail-open): 30 auth requests per IP per 15 min, and an account is locked for 15 min after 5 failed logins (a lockout can be abused to annoy a user; a real system would add CAPTCHA or per-device tracking).
 
 **Front-end.** Vite, React 19, Tailwind, TanStack Query, React Router. Search is debounced (300 ms) and stale requests are aborted via the query `signal`. Mutations invalidate the affected queries (book, loans, wallet, balance, waitlist). Forms validate with Zod and show server errors.
 
@@ -99,7 +99,7 @@ Errors are `{ "error": { "code", "message", "details?" } }`. Lists use keyset pa
 
 ## Left out, and what I would do with more time
 
-- Rate limiting and account lockout on login and reset endpoints; CSRF tokens in addition to SameSite.
+- CSRF tokens in addition to SameSite and the Origin check; per-user rate limits on the rest of the API.
 - A transactional outbox (instead of in-process events + sweep repair), with SNS/SQS between services if the monolith is split.
 - OpenSearch/Elasticsearch for relevance, typo tolerance and facets once the catalogue outgrows prefix search.
 - A real payment provider and webhooks instead of the mock top-up; refunds of forfeited balances on account deletion.
@@ -186,3 +186,4 @@ Approach used to complete this tech challenge:
    * 5c. AI didn't test on a real browser -> I run the project to see the result and make some UI/UX adjustments -> I also ask AI to navigate the app by themself and check if everything work as planned (it found 1 real bug)
    * 5d. AI left out rate limiting -> it's ok for a test demo, should be added on a real scenario
    * 5e. I asked AI to create benchmark tests to understand the real performance on huge dataset, see [Search benchmark above](#search-benchmark)
+   * 5f. Asked some security questions such as can a member access librarians page and confirmed auth middlewares exist -> Asked to add some more security measurements such as rate limits

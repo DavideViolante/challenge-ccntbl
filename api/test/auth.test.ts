@@ -3,6 +3,7 @@ import { createApp } from '../src/app';
 import { User } from '../src/modules/auth/repositories/user.model';
 import { Session } from '../src/modules/auth/repositories/session.model';
 import { seedLibrarian } from '../src/seed/librarian';
+import { config } from '../src/config';
 import * as mailer from '../src/shared/mailer';
 
 jest.mock('../src/shared/mailer', () => ({ sendMail: jest.fn().mockResolvedValue(undefined) }));
@@ -129,5 +130,41 @@ describe('account deletion', () => {
     expect(blocked.status).toBe(409);
     await User.updateOne({ email }, { activeCount: 0, balanceCents: -20 });
     expect((await agent.delete('/auth/me').send({ password })).status).toBe(409);
+  });
+});
+
+describe('brute-force protection', () => {
+  it('locks an account after repeated failed logins, even for the right password', async () => {
+    const { email } = await signedUp();
+    for (let i = 0; i < config.LOGIN_MAX_FAILURES; i++) {
+      await request(app).post('/auth/login').send({ email, password: 'wrong-password' }).expect(401);
+    }
+    const locked = await request(app).post('/auth/login').send({ email, password });
+    expect(locked.status).toBe(429);
+    expect(locked.body.error.code).toBe('too_many_requests');
+  });
+
+  it('a successful login resets the failure counter', async () => {
+    const { email } = await signedUp();
+    for (let i = 0; i < config.LOGIN_MAX_FAILURES - 1; i++) {
+      await request(app).post('/auth/login').send({ email, password: 'wrong-password' }).expect(401);
+    }
+    await request(app).post('/auth/login').send({ email, password }).expect(200);
+    await request(app).post('/auth/login').send({ email, password: 'wrong-password' }).expect(401);
+    await request(app).post('/auth/login').send({ email, password }).expect(200);
+  });
+
+  it('limits auth requests per client IP', async () => {
+    const previous = config.AUTH_RATE_LIMIT_MAX;
+    config.AUTH_RATE_LIMIT_MAX = 2;
+    try {
+      const ip = `10.9.${Date.now() % 250}.${process.pid % 250}`;
+      const send = () => request(app).post('/auth/password-reset/request').set('X-Forwarded-For', ip).send({ email: newEmail() });
+      await send().expect(202);
+      await send().expect(202);
+      await send().expect(429);
+    } finally {
+      config.AUTH_RATE_LIMIT_MAX = previous;
+    }
   });
 });

@@ -16,6 +16,10 @@ const schema = z.object({
   BOOKS_CSV_PATH: z.string().default('../books_sample.csv'),
   EMAIL_RETRY_DELAY_MS: z.coerce.number().default(5000),
   QUEUE_PREFIX: z.string().default('library'),
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().default(30),
+  AUTH_RATE_LIMIT_WINDOW_SEC: z.coerce.number().default(900),
+  LOGIN_MAX_FAILURES: z.coerce.number().default(5),
+  LOGIN_LOCKOUT_MINUTES: z.coerce.number().default(15),
   RUN_WORKERS: z
     .enum(['true', 'false'])
     .default('true')

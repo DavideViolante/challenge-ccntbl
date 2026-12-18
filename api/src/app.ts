@@ -13,6 +13,7 @@ import { walletRouter } from './modules/wallet/http/wallet.routes';
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1); // behind the nginx proxy: req.ip is the real client
   app.use(
     pinoHttp({
       logger,

@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import { config } from '../../../config';
-import { unauthorized } from '../../../shared/errors';
+import { AppError, unauthorized } from '../../../shared/errors';
+import { loginFailures, rateLimit } from '../../../shared/rateLimit';
 import * as auth from '../services/auth.service';
 import { SESSION_COOKIE, authenticate } from './auth.middleware';
 import {
@@ -23,6 +24,10 @@ function setSessionCookie(res: Response, session: { token: string; expiresAt: Da
 
 export const authRouter = Router();
 
+// Brute-force and email-spam protection on the unauthenticated endpoints.
+const authLimit = rateLimit('auth', config.AUTH_RATE_LIMIT_WINDOW_SEC, () => config.AUTH_RATE_LIMIT_MAX);
+authRouter.post(['/auth/signup', '/auth/login', '/auth/password-reset/request', '/auth/password-reset/confirm'], authLimit);
+
 authRouter.post('/auth/signup', async (req, res) => {
   const { user, session } = await auth.signup(signupSchema.parse(req.body));
   setSessionCookie(res, session);
@@ -30,9 +35,17 @@ authRouter.post('/auth/signup', async (req, res) => {
 });
 
 authRouter.post('/auth/login', async (req, res) => {
-  const { user, session } = await auth.login(loginSchema.parse(req.body));
-  setSessionCookie(res, session);
-  res.json({ user });
+  const input = loginSchema.parse(req.body);
+  await loginFailures.assertNotLocked(input.email);
+  try {
+    const { user, session } = await auth.login(input);
+    await loginFailures.clear(input.email);
+    setSessionCookie(res, session);
+    res.json({ user });
+  } catch (err) {
+    if (err instanceof AppError && err.status === 401) await loginFailures.record(input.email);
+    throw err;
+  }
 });
 
 authRouter.post('/auth/logout', async (req, res) => {
