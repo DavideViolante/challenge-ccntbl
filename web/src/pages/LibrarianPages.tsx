@@ -111,9 +111,10 @@ function BookEditor({ book, onDone }: { book?: Book; onDone: () => void }) {
 
 export function BooksAdminPage() {
   const [query, setQuery] = useState('');
+  const [authorQuery, setAuthorQuery] = useState('');
   const [editing, setEditing] = useState<Book | 'new' | null>(null);
-  const debounced = useDebouncedValue(query, 300);
-  const search = useBookSearch({ title: debounced, author: '', yearFrom: '', yearTo: '' });
+  const debounced = useDebouncedValue({ title: query, author: authorQuery }, 300);
+  const search = useBookSearch({ ...debounced, yearFrom: '', yearTo: '' });
   const qc = useQueryClient();
   const remove = useMutation({
     mutationFn: (id: string) => api(`/books/${id}`, { method: 'DELETE' }),
@@ -128,7 +129,10 @@ export function BooksAdminPage() {
         <Button onClick={() => setEditing('new')}>Add book</Button>
       </div>
       {editing && <BookEditor key={editing === 'new' ? 'new' : editing.id} book={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />}
-      <div className="max-w-sm"><Field label="Search by title" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
+      <div className="grid max-w-xl gap-3 sm:grid-cols-2">
+        <Field label="Search by title" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <Field label="Search by author" value={authorQuery} onChange={(e) => setAuthorQuery(e.target.value)} />
+      </div>
       <ErrorMessage error={remove.error} />
       <ul className="space-y-2">
         {books.map((b) => (
