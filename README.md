@@ -35,6 +35,17 @@ cd api && npm run bench:search -- 1000000   # synthetic search benchmark, prints
 cd api && npm run bench:search:csv -- 10000 100000 1000000   # realistic benchmark based on books_sample.csv
 ```
 
+### End-to-end tests (Playwright)
+
+They drive the real app in Chromium against the running stack. Use the e2e overlay, which only raises the abuse limits (every test signs up its own users from one IP):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build
+cd e2e && npm install && npx playwright install chromium && npm test
+```
+
+Each test creates its own members and books (unique titles), so tests run in parallel and can be repeated on the same data. Time-based rules (48 h hold expiry, overdue fees, buy-out) are covered by moving the loan's dates in Mongo and running the daily sweep on demand through its queue, instead of waiting.
+
 ## Architecture
 
 Modular monolith (`api/src/modules`): `auth`, `catalogue`, `wallet`, `inventory` (holds, loans, waitlist, late fees), `notifications`. Each module has `http` (routes + Zod validation), `services`, `repositories` (Mongoose) and, where there are real rules, a pure `domain` folder (no Mongoose, no Express: late-fee maths, hold eligibility, waitlist selection, money constants). These are unit-testable without a database.
@@ -109,7 +120,7 @@ Errors are `{ "error": { "code", "message", "details?" } }`. Lists use keyset pa
 - A real payment provider and webhooks instead of the mock top-up; refunds of forfeited balances on account deletion.
 - Email templates (HTML, i18n), per-member notification preferences, and queue/metrics dashboards (Bull Board, Prometheus).
 - Waitlist fairness while a promotion job is still pending (see the example below).
-- End-to-end browser tests (Playwright), CI pipeline and linting config.
+- A CI pipeline (running the unit and Playwright suites) and linting config.
 - Autocomplete while typing.
 - Responsive design, mobile UI/UX.
 

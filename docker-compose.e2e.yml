@@ -1,0 +1,8 @@
+# Overlay for the Playwright suite: docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build
+# Every test signs up its own users from one IP, so the abuse limits are raised well above what the suite needs.
+services:
+  api:
+    environment:
+      AUTH_RATE_LIMIT_MAX: "100000"
+      API_RATE_LIMIT_MAX: "100000"
+      LOGIN_MAX_FAILURES: "100000"
