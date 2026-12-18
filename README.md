@@ -4,6 +4,21 @@
 
 Members search the catalogue, place holds (€3, 48h), collect books at the desk, pay late fees from a wallet and get email reminders. Librarians manage the references and run the desk (pickup and returns). Backend: Node.js, TypeScript, Express, MongoDB. Front-end: React, TypeScript.
 
+## TL;DR
+
+- **What it is:** a library app (tech challenge interview). Members search books, reserve them (€3), and pay late fees from a wallet. Librarians hand out and take back books.
+- **Try it:** run `docker compose up --build`, then open http://localhost:5173. Log in as librarian with `librarian@library.local` / `librarian123`. Members sign up from the UI (then top up the wallet to place holds). Sent emails show up at http://localhost:8025. Put `books_sample.csv` in the repo root first.
+- **Built with:** Node.js, Express and MongoDB for the backend, React for the front-end. Added Redis (BullMQ job queue) for emails and expiry jobs, and Mailpit to view emails. See [REQUIREMENTS.md](REQUIREMENTS.md)
+- **The tricky parts:**
+  - Two people reserving the last copy at once: only one wins, the database guarantees it.
+  - Money: stored in cents, and every change is written in a ledger, so nobody is charged twice.
+  - Search: fast even with 1 million books.
+  - Late fees: counted per day in Belgian time, charged once per day.
+  - Emails: each one is sent once, and retried if sending fails.
+- **Tests:** `cd api && npm test`, `cd web && npm test`, plus browser tests in `e2e`. See [What proves what](#what-proves-what).
+- **Read next:** [Key design decisions](#key-design-decisions) and [Assumptions](#assumptions-and-choices).
+- **Not done:** email verification, real payments, a CI pipeline, and a fairness gap in the waitlist ([details](#known-gap-waitlist-fairness-example)).
+
 ## Demo image
 ![demo.png](demo.png)
 
