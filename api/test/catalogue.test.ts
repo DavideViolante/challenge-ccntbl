@@ -101,8 +101,9 @@ describe('catalogue API', () => {
 
   it('exposes the year range with a long cache header', async () => {
     await librarian.post('/books').send({ isbn: 'y1', title: 'Ancient', author: 'Anon', year: 1450 }).expect(201);
+    await librarian.post('/books').send({ isbn: 'y0', title: 'Unknown date', author: 'Anon', year: 0 }).expect(201);
     const res = await librarian.get('/books/years').expect(200);
-    expect(res.body.min).toBe(1450);
+    expect(res.body.min).toBe(1450); // year 0 (unknown) is ignored
     expect(res.body.max).toBeGreaterThanOrEqual(res.body.min);
     expect(res.headers['cache-control']).toBe('private, max-age=86400');
   });
