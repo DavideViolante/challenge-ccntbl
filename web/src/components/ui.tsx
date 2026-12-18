@@ -1,13 +1,14 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
 import { ApiError } from '../api/client';
 
-export function Button({ variant = 'primary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' }) {
+export function Button({ variant = 'primary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' | 'accent' }) {
   const styles = {
-    primary: 'bg-indigo-600 text-white shadow-sm hover:bg-indigo-700',
+    primary: 'bg-brand-600 text-white shadow-sm hover:bg-brand-700',
     secondary: 'border border-stone-300 bg-white text-stone-700 hover:bg-stone-100',
     danger: 'bg-red-700 text-white hover:bg-red-600',
+    accent: 'rounded-full bg-accent font-semibold text-brand-600 hover:brightness-95',
   }[variant];
-  return <button className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`} {...props} />;
+  return <button className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`} {...props} />;
 }
 
 /** Strips characters that can't be part of a number: digits only, or digits with one dot and up to 2 decimals. */
@@ -30,7 +31,7 @@ export function Field({ label, error, onChange, ...props }: InputHTMLAttributes<
     <div className="text-sm">
       <label>
         <span className="mb-1 block font-medium text-stone-700">{label}</span>
-        <input className="w-full rounded-md border border-stone-300 bg-white px-3 py-1.5 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" aria-invalid={Boolean(error)} onChange={handleChange} {...props} />
+        <input className="w-full rounded-md border border-stone-300 bg-white px-3 py-1.5 shadow-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-200" aria-invalid={Boolean(error)} onChange={handleChange} {...props} />
       </label>
       {error && <span role="alert" className="mt-1 block text-red-700">{error}</span>}
     </div>
@@ -42,7 +43,7 @@ export function SelectField({ label, children, ...props }: SelectHTMLAttributes<
     <div className="text-sm">
       <label>
         <span className="mb-1 block font-medium text-stone-700">{label}</span>
-        <select className="w-full rounded-md border border-stone-300 bg-white px-3 py-1.5 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" {...props}>{children}</select>
+        <select className="w-full rounded-md border border-stone-300 bg-white px-3 py-1.5 shadow-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-200" {...props}>{children}</select>
       </label>
     </div>
   );

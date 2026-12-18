@@ -43,7 +43,7 @@ export function SearchPage() {
           <li key={b.id}>
             <Card className="flex items-center justify-between gap-3 transition-shadow hover:shadow-md">
               <div>
-                <Link to={`/books/${b.id}`} className="font-medium text-indigo-700 hover:underline">{b.title}</Link>
+                <Link to={`/books/${b.id}`} className="font-medium text-brand-600 hover:underline">{b.title}</Link>
                 <p className="text-sm text-stone-600">{b.author} · {b.year}</p>
               </div>
               <Badge tone={b.availableCopies > 0 ? 'good' : 'warn'}>

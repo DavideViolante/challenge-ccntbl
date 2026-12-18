@@ -108,6 +108,7 @@ Errors are `{ "error": { "code", "message", "details?" } }`. Lists use keyset pa
 - Waitlist fairness while a promotion job is still pending (see the example below).
 - End-to-end browser tests (Playwright), CI pipeline and linting config.
 - Autocomplete while typing.
+- Responsive design, mobile UI/UX.
 
 ### Known gap: waitlist fairness example
 

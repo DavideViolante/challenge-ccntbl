@@ -1,5 +1,14 @@
 @import 'tailwindcss';
 
+@theme {
+  --color-brand-50: #e8f0ec;
+  --color-brand-600: #0d402b;
+  --color-brand-700: #09301f;
+  --color-accent: #c9a073;
+  --color-ink: #232323;
+  --color-paper: #f4f1ec;
+}
+
 body {
-  @apply bg-stone-100 text-stone-900 antialiased;
+  @apply bg-paper text-stone-900 antialiased;
 }
