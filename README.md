@@ -1,4 +1,6 @@
-# Royal Library: Book Library Platform
+# Tech Challenge - Royal Library: Book Library Platform
+
+-> Read how this project was created [here](#human-notes).
 
 Members search the catalogue, place holds (€3, 48h), collect books at the desk, pay late fees from a wallet and get email reminders. Librarians manage the references and run the desk (pickup and returns). Backend: Node.js, TypeScript, Express, MongoDB. Front-end: React, TypeScript.
 
@@ -101,8 +103,32 @@ Errors are `{ "error": { "code", "message", "details?" } }`. Lists use keyset pa
 - OpenSearch/Elasticsearch for relevance, typo tolerance and facets once the catalogue outgrows prefix search.
 - A real payment provider and webhooks instead of the mock top-up; refunds of forfeited balances on account deletion.
 - Email templates (HTML, i18n), per-member notification preferences, and queue/metrics dashboards (Bull Board, Prometheus).
-- Waitlist fairness while a promotion job is still pending (a direct hold can currently win the race for a just-freed copy).
+- Waitlist fairness while a promotion job is still pending (see the example below).
 - End-to-end browser tests (Playwright), CI pipeline and linting config.
+
+### Known gap: waitlist fairness example
+
+Book "Dune" has 1 copy, held by Alice. Bob is first on the waitlist, Carol is not on it.
+
+1. Alice cancels her hold. In the same transaction the copy becomes free, and after commit the event `book.copies_increased` enqueues a promotion job for Dune.
+2. In the (usually milliseconds) window before that job runs, Carol opens the book page and sees `availableCopies = 1`. She places a direct hold, which succeeds because a free copy exists.
+3. The promotion job runs: no copy is left, so Bob stays first in the queue and keeps his place. He is not charged or skipped, but he lost the copy to someone who joined later.
+
+Money and stock stay consistent (there is never an oversold copy or a double charge); only the strict FIFO ordering is not guaranteed in that window. Fix with more time: while a book has waiting members, reserve a free copy for the head of the queue (e.g. count it as `promotionPending` in the availability check so direct holds are rejected with 409), and have the daily sweep release the reservation if the member turns out to be ineligible.
+
+## Search benchmark
+
+`npm run bench:search -- <N>` (in `api/`) loads N synthetic books into a throw-away database, runs typical queries with `explain('executionStats')`, then drops the database. Results on a laptop with a local Docker MongoDB (single run, warm cache; numbers are indicative):
+
+| Books | Title prefix (4 chars), first page of 21 | Title prefix + year 1900-1950 | Author prefix | `searchBooks` first page |
+| --- | --- | --- | --- | --- |
+| 10,000 | 6 ms, 9 keys / 9 docs examined | 4 ms, 2 keys / 0 docs | 5 ms, 1 key / 1 doc | 4 ms |
+| 100,000 | 15 ms, 116 keys / 115 docs | 3 ms, 9 keys / 7 docs | 2 ms, 12 keys / 12 docs | 9 ms |
+| 1,000,000 | 5 ms, 275 keys / 275 docs | 3 ms, 76 keys / 74 docs | 2 ms, 97 keys / 97 docs | 9 ms |
+
+Why it works and scales: every plan is `IXSCAN` then `FETCH` (no `COLLSCAN`), and the work done is proportional to the page size plus a small number of keys for the prefix range, not to the collection size. Going from 10k to 1M documents (100x) leaves latency in the same single-digit milliseconds. `keysExamined` stays close to `docsExamined`, which stays close to the 21 documents returned, so the index is selective and almost nothing is read and discarded. Keyset pagination means page 50 costs the same as page 1, whereas `skip(N)` would examine N+limit entries. A regex like `/^wb/i` or `/wb/` cannot use an index range (case-insensitive or unanchored), and `$text` has no prefix matching, which is why tokens are stored lower-cased and queried as `[prefix, prefix + '\uffff')` ranges.
+
+The `explain` output also lists the rejected candidate plans, which is why `SORT` appears in the script's stage dump (the stage list is a regex over the whole explain, winning and rejected plans together). The data is synthetic (random words), so very common real-world prefixes such as "the" match far more keys; the limit and keyset cursor bound the cost per page, and that case is where OpenSearch would be the next step.
 
 ## How AI was used
 
@@ -110,9 +136,15 @@ I used an AI assistant (GitHub Copilot) as a pair programmer: first to challenge
 
 ---
 
-### Human notes (Davide Violante)
+## Human notes
 Approach used to complete this tech challenge:
 
-1. Prepared the repo with the requirements and the CSV provided
-2. Started brainstorming with AI to decide how to proceed. Iterated on the plan several times until me and AI agreed on the final plan and until AI was confident enough and had no more doubts on key design decisions
-3. Write the plan to a PLAN.md file just for documentation purposes of this challenge
+1. Prepare the repo with the [REQUIREMENTS.md](REQUIREMENTS.md) and the CSV provided (gitignored)
+2. Start brainstorming with AI to decide how to proceed with the plan. Iterated on the plan several times until me and AI agreed on the final plan and until we were confident enough and had no more doubts on key design decisions
+3. Write the plan to a [PLAN.md](PLAN.md) file just for documentation purposes of this challenge
+4. Start the implementation by AI, keeping commits tidy, conventional and atomic. In this way I can read each commit separately and sequentially and understand how AI proceeded to build the project.
+5. From the final response after the implementation and from what AI wrote on this file (see "Left out" paragraph), I started iterating again with AI, one item for each iteration
+   * 5a. AI made some assumptions, I read them to check if I agree too
+   * 5b. I ask AI about some stuff I don't know or don't understand
+   * 5c. AI didn't test on a real browser -> I'd add e2e tests even if it's a demo
+   * 5d. AI left out rate limiting -> it's ok for a test demo, should be added on a real scenario
