@@ -11,7 +11,8 @@
     "seed": "node dist/seed/index.js",
     "typecheck": "tsc --noEmit",
     "test": "jest --runInBand",
-    "bench:search": "tsx scripts/search-bench.ts"
+    "bench:search": "tsx scripts/search-bench.ts",
+    "bench:search:csv": "tsx scripts/search-bench-csv.ts"
   },
   "type": "commonjs",
   "dependencies": {

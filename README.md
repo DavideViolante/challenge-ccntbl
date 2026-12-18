@@ -28,7 +28,8 @@ Infrastructure for the backend tests: `docker compose up -d mongo redis mailpit`
 ```bash
 cd api && npm install && npm test      # Jest: 73 tests (concurrency, ledger, late fees, jobs, ...)
 cd web && npm install && npm test      # Vitest + Testing Library: 26 tests
-cd api && npm run bench:search -- 1000000   # search benchmark on 1M books, prints explain() stats
+cd api && npm run bench:search -- 1000000   # synthetic search benchmark, prints explain() stats
+cd api && npm run bench:search:csv -- 10000 100000 1000000   # realistic benchmark based on books_sample.csv
 ```
 
 ## Architecture
@@ -141,6 +142,30 @@ What the numbers show:
 How I would close the gap for very common prefixes at 100M: cap the work with `maxTimeMS`, keep the hot index pages in RAM, and for real relevance ranking and early termination move search to OpenSearch/Elasticsearch fed from MongoDB (the production recommendation).
 
 The `explain` output also lists the rejected candidate plans, which is why `SORT` appears in the script's stage dump (the stage list is a regex over the whole explain, winning and rejected plans together). The data is synthetic (random words), so very common real-world prefixes such as "the" match far more keys; the limit and keyset cursor bound the cost per page, and that case is where OpenSearch would be the next step.
+
+### Realistic benchmark (from the provided CSV)
+
+The synthetic benchmark above uses a tiny random vocabulary, so I added `api/scripts/search-bench-csv.ts` (`cd api && npm run bench:search:csv -- 10000 100000 1000000`). It loads the real `books_sample.csv` (9,999 unique books) and grows it to the target size with similar documents: the same real titles and authors (so the word frequencies stay real, e.g. "the" appears in 37% of titles), random edition suffixes ("Second Edition", "A Novel"...) and years shifted by up to 10. Queries are derived from the data (very common, medium and rare words, multi-word, author, year range) and each is run 30 times through the real `searchBooks` service; times are the median / p95 of the first page (20 results) in ms, on a laptop with Docker MongoDB, warm cache. The `explain` figures are for the same query with `limit(21)`.
+
+| Query | Matches at 1M | Keys examined at 10k / 100k / 1M | Median ms at 10k / 100k / 1M |
+| --- | --- | --- | --- |
+| common word "the" | 367,841 | 57 / 57 / 57 | 2.6 / 1.5 / 2.1 |
+| "the" + years 1990-2000 | 167,098 | 86 / 86 / 86 | 2.0 / 1.4 / 1.7 |
+| common author "john" | 29,603 | 296 / 447 / 447 | 2.7 / 11 / 2.0 |
+| medium word "sex" | 3,500 | 35 / 350 / 3,500 | 2.1 / 2.9 / 13 |
+| rare word "dunkel" | 200 | 2 / 20 / 200 | 1.3 / 1.6 / 2.2 |
+| two words "decision in" | 101 | 3 / 31 / 301 | 1.1 / 1.4 / 2.4 |
+| full author "Emma Donoghue" | 400 | 4 / 40 / 400 | 1.2 / 1.5 / 3.9 |
+| title "decision" + author "carlo" | 101 | 3 / 31 / 301 | 1.1 / 1.3 / 3.7 |
+
+Deep pagination (50 keyset pages of "the"): page 50 costs 1 to 3 ms at every size, the same as page 1. At 1M the data is 169 MB and the indexes 530 MB; loading 1M took 49 s.
+
+How to read it, because the planner picks different plans by selectivity:
+- **Very common words** ("the", "john"): MongoDB walks the `_id` order and stops after 21 matches. Keys examined are constant (57 / 447) regardless of collection size, since 1 in 3 documents matches.
+- **Rare or specific queries** (a rare word, a full author name, two words): the token index narrows the set and the matches are sorted by `_id`. The cost is proportional to the number of matches (301 keys for 101 matches, a few ms) and stays small because the match set is small.
+- **Medium-frequency words** ("sex", 0.35% of titles) are the worst case: the matches are too many to sort cheaply and too few for the `_id` walk to stop early, so keys examined grow linearly with the collection (35 / 350 / 3,500). At 1M this costs 13 ms (p95 20 ms). Extrapolating linearly to 100M gives about 350k keys, which I expect to be in the order of a second or more, and that is the query shape I would move to OpenSearch first. I did not measure 100M (see above).
+
+The first run on each fresh page of the first deep-pagination walk shows cold-cache cost (95 ms at 1M), which later pages do not pay. The synthetic copies repeat the same words, so very real-world effects such as a long tail of different words are only approximated.
 
 ## How AI was used
 
