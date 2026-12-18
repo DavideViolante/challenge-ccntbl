@@ -57,8 +57,8 @@ export function LoginPage() {
     navigate(user.role === 'librarian' ? '/librarian/desk' : ((location.state as { from?: string })?.from ?? '/'), { replace: true });
   });
   return (
-    <Card className="mx-auto max-w-sm">
-      <h1 className="mb-4 text-xl font-semibold">Log in</h1>
+    <Card className="mx-auto mt-6 max-w-sm p-6">
+      <h1 className="mb-4 text-2xl font-bold tracking-tight">Log in</h1>
       <form onSubmit={form.onSubmit} className="space-y-3" noValidate>
         <ErrorMessage error={form.serverError} />
         <Field label="Email" name="email" type="email" autoComplete="email" error={form.errors.email} />
@@ -78,8 +78,8 @@ export function SignupPage() {
     navigate('/', { replace: true });
   });
   return (
-    <Card className="mx-auto max-w-sm">
-      <h1 className="mb-4 text-xl font-semibold">Create an account</h1>
+    <Card className="mx-auto mt-6 max-w-sm p-6">
+      <h1 className="mb-4 text-2xl font-bold tracking-tight">Create an account</h1>
       <form onSubmit={form.onSubmit} className="space-y-3" noValidate>
         <ErrorMessage error={form.serverError} />
         <Field label="Name (optional)" name="name" autoComplete="name" />
@@ -98,8 +98,8 @@ export function ForgotPasswordPage() {
     setSent(true);
   });
   return (
-    <Card className="mx-auto max-w-sm">
-      <h1 className="mb-4 text-xl font-semibold">Reset your password</h1>
+    <Card className="mx-auto mt-6 max-w-sm p-6">
+      <h1 className="mb-4 text-2xl font-bold tracking-tight">Reset your password</h1>
       {sent ? (
         <p role="status">If this email is registered, a reset link is on its way.</p>
       ) : (
@@ -121,8 +121,8 @@ export function ResetPasswordPage() {
     navigate('/login', { replace: true });
   });
   return (
-    <Card className="mx-auto max-w-sm">
-      <h1 className="mb-4 text-xl font-semibold">Choose a new password</h1>
+    <Card className="mx-auto mt-6 max-w-sm p-6">
+      <h1 className="mb-4 text-2xl font-bold tracking-tight">Choose a new password</h1>
       <form onSubmit={form.onSubmit} className="space-y-3" noValidate>
         <ErrorMessage error={form.serverError} />
         <Field label="New password" name="password" type="password" autoComplete="new-password" error={form.errors.password} />

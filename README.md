@@ -107,6 +107,7 @@ Errors are `{ "error": { "code", "message", "details?" } }`. Lists use keyset pa
 - Email templates (HTML, i18n), per-member notification preferences, and queue/metrics dashboards (Bull Board, Prometheus).
 - Waitlist fairness while a promotion job is still pending (see the example below).
 - End-to-end browser tests (Playwright), CI pipeline and linting config.
+- Autocomplete while typing.
 
 ### Known gap: waitlist fairness example
 
@@ -188,3 +189,4 @@ Approach used to complete this tech challenge:
    * 5d. AI left out rate limiting -> it's ok for a test demo, should be added on a real scenario
    * 5e. I asked AI to create benchmark tests to understand the real performance on huge dataset, see [Search benchmark above](#search-benchmark)
    * 5f. Asked some security questions such as can a member access librarians page and confirmed auth middlewares exist -> Asked to add some more security measurements such as rate limits
+

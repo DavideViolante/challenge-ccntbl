@@ -63,7 +63,7 @@ export function BookPage() {
 
   return (
     <Card className="space-y-3">
-      <h1 className="text-2xl font-semibold">{b.title}</h1>
+      <h1 className="text-2xl font-bold tracking-tight">{b.title}</h1>
       <p className="text-stone-600">{b.author} · {b.year}{b.publisher ? ` · ${b.publisher}` : ''}</p>
       <p className="text-sm text-stone-500">ISBN {b.isbn}</p>
       <Badge tone={b.availableCopies > 0 ? 'good' : 'warn'}>{b.availableCopies} of {b.totalCopies} copies available</Badge>

@@ -4,16 +4,17 @@ import { formatCents } from '../lib/format';
 import { useAuthActions } from './AuthContext';
 import { Button } from './ui';
 
-const link = ({ isActive }: { isActive: boolean }) => `rounded px-2 py-1 text-sm ${isActive ? 'bg-stone-900 text-white' : 'hover:bg-stone-200'}`;
+const link = ({ isActive }: { isActive: boolean }) => `rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${isActive ? 'bg-indigo-50 text-indigo-700' : 'text-stone-600 hover:bg-stone-100'}`;
 
 export function Layout() {
   const { data: user } = useMe();
   const { logout } = useAuthActions();
   const navigate = useNavigate();
   return (
-    <div className="mx-auto max-w-5xl px-4">
-      <header className="flex flex-wrap items-center gap-2 border-b border-stone-200 py-3">
-        <NavLink to="/" className="mr-4 text-lg font-semibold">Royal Library</NavLink>
+    <div className="min-h-screen">
+      <header className="border-b border-stone-200 bg-white shadow-sm">
+       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 px-4 py-3">
+        <NavLink to="/" className="mr-4 text-lg font-bold tracking-tight text-indigo-700">Royal Library</NavLink>
         <nav aria-label="Main" className="flex flex-wrap items-center gap-1">
           <NavLink to="/" end className={link}>Search</NavLink>
           {user?.role === 'member' && (
@@ -32,8 +33,8 @@ export function Layout() {
         <div className="ml-auto flex items-center gap-3 text-sm">
           {user ? (
             <>
-              {user.role === 'member' && <span aria-label="Balance" className={user.balanceCents < 0 ? 'text-red-700' : ''}>{formatCents(user.balanceCents)}</span>}
-              <span className="text-stone-500">{user.email}</span>
+              {user.role === 'member' && <span aria-label="Balance" className={`rounded-full px-2.5 py-0.5 font-medium ${user.balanceCents < 0 ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>{formatCents(user.balanceCents)}</span>}
+              <span className="hidden text-stone-500 sm:inline">{user.email}</span>
               <Button variant="secondary" onClick={async () => { await logout(); navigate('/login'); }}>Log out</Button>
             </>
           ) : (
@@ -43,8 +44,9 @@ export function Layout() {
             </>
           )}
         </div>
+       </div>
       </header>
-      <main className="py-6"><Outlet /></main>
+      <main className="mx-auto max-w-5xl px-4 py-8"><Outlet /></main>
     </div>
   );
 }

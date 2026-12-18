@@ -3,11 +3,11 @@ import { ApiError } from '../api/client';
 
 export function Button({ variant = 'primary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' }) {
   const styles = {
-    primary: 'bg-stone-900 text-white hover:bg-stone-700',
-    secondary: 'border border-stone-300 bg-white hover:bg-stone-100',
+    primary: 'bg-indigo-600 text-white shadow-sm hover:bg-indigo-700',
+    secondary: 'border border-stone-300 bg-white text-stone-700 hover:bg-stone-100',
     danger: 'bg-red-700 text-white hover:bg-red-600',
   }[variant];
-  return <button className={`rounded px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`} {...props} />;
+  return <button className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`} {...props} />;
 }
 
 /** Strips characters that can't be part of a number: digits only, or digits with one dot and up to 2 decimals. */
@@ -29,8 +29,8 @@ export function Field({ label, error, onChange, ...props }: InputHTMLAttributes<
   return (
     <div className="text-sm">
       <label>
-        <span className="mb-1 block font-medium">{label}</span>
-        <input className="w-full rounded border border-stone-300 bg-white px-3 py-1.5" aria-invalid={Boolean(error)} onChange={handleChange} {...props} />
+        <span className="mb-1 block font-medium text-stone-700">{label}</span>
+        <input className="w-full rounded-md border border-stone-300 bg-white px-3 py-1.5 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" aria-invalid={Boolean(error)} onChange={handleChange} {...props} />
       </label>
       {error && <span role="alert" className="mt-1 block text-red-700">{error}</span>}
     </div>
@@ -41,8 +41,8 @@ export function SelectField({ label, children, ...props }: SelectHTMLAttributes<
   return (
     <div className="text-sm">
       <label>
-        <span className="mb-1 block font-medium">{label}</span>
-        <select className="w-full rounded border border-stone-300 bg-white px-3 py-1.5" {...props}>{children}</select>
+        <span className="mb-1 block font-medium text-stone-700">{label}</span>
+        <select className="w-full rounded-md border border-stone-300 bg-white px-3 py-1.5 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" {...props}>{children}</select>
       </label>
     </div>
   );
@@ -55,7 +55,7 @@ export function ErrorMessage({ error }: { error: unknown }) {
 }
 
 export const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
-  <div className={`rounded-lg border border-stone-200 bg-white p-4 shadow-sm ${className}`}>{children}</div>
+  <div className={`rounded-xl border border-stone-200 bg-white p-4 shadow-sm ${className}`}>{children}</div>
 );
 
 export const Badge = ({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'good' | 'warn' | 'bad' }) => {

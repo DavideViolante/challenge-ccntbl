@@ -56,7 +56,7 @@ export function LoansPage() {
   return (
     <div className="space-y-6">
       <section className="space-y-2">
-        <h1 className="text-xl font-semibold">My loans</h1>
+        <h1 className="text-2xl font-bold tracking-tight">My loans</h1>
         <ErrorMessage error={loans.error} />
         {loans.isSuccess && current.length === 0 && <p className="text-stone-500">No current holds or loans.</p>}
         {current.map((l) => <LoanCard key={l.id} loan={l} />)}

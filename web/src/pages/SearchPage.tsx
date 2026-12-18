@@ -41,9 +41,9 @@ export function SearchPage() {
       <ul className="space-y-2" aria-busy={search.isFetching}>
         {books.map((b) => (
           <li key={b.id}>
-            <Card className="flex items-center justify-between gap-3">
+            <Card className="flex items-center justify-between gap-3 transition-shadow hover:shadow-md">
               <div>
-                <Link to={`/books/${b.id}`} className="font-medium underline">{b.title}</Link>
+                <Link to={`/books/${b.id}`} className="font-medium text-indigo-700 hover:underline">{b.title}</Link>
                 <p className="text-sm text-stone-600">{b.author} · {b.year}</p>
               </div>
               <Badge tone={b.availableCopies > 0 ? 'good' : 'warn'}>

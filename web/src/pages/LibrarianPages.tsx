@@ -18,7 +18,7 @@ export function DeskPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Desk</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Desk</h1>
       <Card className="flex flex-wrap items-end gap-3">
         <div className="w-72"><Field label="Member email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Leave empty for everyone" /></div>
         <label className="text-sm">
@@ -125,7 +125,7 @@ export function BooksAdminPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">References</h1>
+        <h1 className="text-2xl font-bold tracking-tight">References</h1>
         <Button onClick={() => setEditing('new')}>Add book</Button>
       </div>
       {editing && <BookEditor key={editing === 'new' ? 'new' : editing.id} book={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />}

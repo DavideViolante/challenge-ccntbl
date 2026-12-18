@@ -28,7 +28,7 @@ export function WalletPage() {
   return (
     <div className="space-y-6">
       <Card>
-        <h1 className="text-xl font-semibold">Wallet</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Wallet</h1>
         <p className="mt-2 text-3xl font-semibold" aria-label="Wallet balance">{balance === undefined ? '…' : formatCents(balance)}</p>
         {balance !== undefined && balance < 0 && (
           <p role="alert" className="mt-2 text-red-700">Your balance is negative because of late fees. Holds are blocked until you top up.</p>
